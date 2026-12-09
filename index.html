@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ritmi Habit Tracker</title>
+<meta name="claude:search" content="Ritmi is a habit tracker app for the phone, in Albanian. You add or delete habits, give each one any emoji from a searchable picker and a colour, tick them off each day, count glasses or minutes with a built-in timer, skip days without breaking streaks, and see statistics, heatmap calendars, a mood log, levels and achievement badges. A dark header band holds a ring of coloured segments for today's progress and a week strip above rounded habit cards. Similar to Streaks, Habitify or Loop Habit Tracker.">
+<meta name="theme-color" content="#1c1b19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ritmi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1b19'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ef4e2b' stroke-width='7' stroke-dasharray='25 3.3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday and encouraging; a tool opened for a few seconds, many times a day
+   IDEA   the "don't break the chain" wall calendar: every done day is a marker dot, consecutive days join into a ribbon
+   PICTURE today's ring: one coloured segment per habit that fills as you tick, on a dark ink band with the week strip
+   COLOUR white paper and an ink band #1c1b19; marker tomato #ef4e2b leads, sun #f5b700 for streaks; habit colours are the markers
+   TYPE   Unbounded for numbers and titles, Figtree for everything you read
+   LAYOUT phone: band (greeting, ring, week) then cards grouped by time of day, tabs at the bottom; wider screens: a centred 560px column */
+:root{--bg:#fff;--sf:#f4f2ee;--sf2:#e8e5df;--ink:#1c1b19;--mut:#6b665d;--line:#e3dfd7;--band:#1c1b19;--bandInk:#f7f4ee;--bandMut:#aaa49a;--bandSf:#2f2d2a;--acc:#ef4e2b;--sun:#f5b700;--red:#d33a2c;--r:20px;--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);--disp:Unbounded,Figtree,system-ui,sans-serif;color-scheme:light}
+:root[data-theme=dark]{--bg:#141312;--sf:#1f1d1b;--sf2:#2c2a27;--ink:#f4f1ec;--mut:#a39d93;--line:#33302c;--band:#24221f;--bandInk:#f7f4ee;--bandMut:#a39d93;--bandSf:#3a3733;--red:#ff6a5a;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141312;--sf:#1f1d1b;--sf2:#2c2a27;--ink:#f4f1ec;--mut:#a39d93;--line:#33302c;--band:#24221f;--bandInk:#f7f4ee;--bandMut:#a39d93;--bandSf:#3a3733;--red:#ff6a5a;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.35}
+input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.num{font-family:var(--disp);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.mut{color:var(--mut)}
+.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:calc(170px + var(--safeB));background:var(--bg)}
+@media(min-width:600px){body{background:var(--sf)}.app{box-shadow:0 0 0 1px var(--line)}}
+.band{background:var(--band);color:var(--bandInk);padding:calc(10px + var(--safeT)) 18px 18px;border-radius:0 0 30px 30px}
+.top{display:flex;align-items:center;gap:12px;min-height:46px}
+.hi{flex:1;font-size:15px;color:var(--bandMut)}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--bandInk);flex:none}
+.ib:hover{background:var(--bandSf)}
+.ib svg{width:22px;height:22px}
+.ttl{font:500 clamp(23px,6.6vw,30px)/1.1 var(--disp);letter-spacing:-.03em;margin:2px 0 16px;text-wrap:balance}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.ringw{position:relative;width:136px;height:136px}
+.ringw svg{display:block}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ctr b{font:700 30px/1 var(--disp)}
+.ctr small{font-size:13px;color:var(--bandMut);margin-top:5px}
+.sg{animation:grow .6s ease-out}
+@keyframes grow{from{stroke-dasharray:0 999}}
+.hstat{display:grid;gap:12px}
+.hstat>div{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--bandMut);line-height:1.2}
+.hstat .k{font:600 20px/1 var(--disp);color:var(--bandInk)}
+.hstat svg{width:20px;height:20px;flex:none}
+.flm{color:var(--sun)}
+.hstat .tr{color:var(--acc)}
+.wk{margin-top:18px}
+.wkh{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:var(--bandMut)}
+.wkh button{width:44px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--bandInk)}
+.wkh svg{width:20px;height:20px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+.day{display:grid;justify-items:center;gap:5px;padding:9px 0 10px;border-radius:16px;color:var(--bandInk);position:relative;transition:background .2s}
+.day .dl{font-size:12.5px;color:var(--bandMut)}
+.day .dn{font:600 15px/1 var(--disp)}
+.day svg{width:26px;height:26px}
+.day.sel{background:var(--bandInk);color:var(--band)}
+.day.sel .dl{color:var(--band);opacity:.65}
+.day.fut{opacity:.3}
+.day.tdy::after{content:"";position:absolute;top:6px;right:calc(50% - 17px);width:6px;height:6px;border-radius:50%;background:var(--acc)}
+</style>
+<div class="app" id="app">
+<header class="band" id="band"><div class="top"><div class="hi">Ritmi</div></div><h1 class="ttl">Po hapet…</h1></header>
+
+<style>
+.wrap{padding:16px 16px 0}
+.btn{min-height:44px;padding:0 16px;border-radius:14px;font-weight:600;font-size:15px;background:var(--sf2);display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.dk{background:var(--bandSf);color:var(--bandInk)}
+.btn.red{color:var(--red)}
+.btn.w{width:100%}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.ib2{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:13px;background:var(--sf)}
+.ib2 svg{width:20px;height:20px}
+.ib2.red{color:var(--red)}
+.demo{display:grid;gap:10px;background:color-mix(in srgb,var(--sun) 24%,var(--bg));border-radius:var(--r);padding:12px 14px;margin-bottom:6px;font-size:14.5px;line-height:1.35}
+.demo .row{display:flex;gap:8px;flex-wrap:wrap}
+.back{margin-bottom:6px}
+.mood{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--sf);border-radius:var(--r);padding:8px 8px 8px 16px;flex-wrap:wrap;margin-top:22px}
+.mood>span{font-weight:600;font-size:15px}
+.fs{display:flex;gap:2px}
+.fs button{width:42px;height:42px;border-radius:13px;font-size:22px;filter:grayscale(1);opacity:.5;transition:transform .15s,opacity .15s}
+.fs button.on{filter:none;opacity:1;background:var(--bg);transform:scale(1.08)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:24px 4px 10px}
+.sec.s1{margin-top:12px}
+.sec h3{font-size:17px;font-weight:700}
+.sec span{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.hb{--c:#ef4e2b;display:flex;align-items:center;gap:4px;background:var(--sf);border-radius:var(--r);padding:6px 6px 6px 10px;margin-bottom:10px;transition:background .25s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hb.done{background:color-mix(in srgb,var(--c) 16%,var(--sf))}
+.hb.met{opacity:.62}
+.hb-main{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:6px 0;min-height:60px}
+.hb-ic{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:24px;line-height:1;background:color-mix(in srgb,var(--c) 20%,var(--bg))}
+.hb-tx{display:grid;gap:3px;flex:1}
+.hb-nm{font-weight:700;font-size:16.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:13.5px;color:var(--mut)}
+.hb-sub>span{white-space:nowrap}
+.fl{display:inline-flex;align-items:center;gap:3px;color:var(--ink);font-weight:700}
+.fl svg{width:14px;height:14px}
+.hb-sub .bl{display:inline-flex;align-items:center;gap:3px}
+.hb-sub .bl svg{width:13px;height:13px}
+.chain{display:flex;margin-top:3px;height:10px}
+.chain i{width:14px;height:10px;position:relative;flex:none}
+.chain i::after{content:"";position:absolute;left:3px;top:1px;width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--mut) 28%,var(--sf2))}
+.chain i.na::after{transform:scale(.45);opacity:.7}
+.chain i.sk::after{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut)}
+.chain i.nw::after{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+.chain i.on::after{background:var(--c)}
+.chain i.j::before{content:"";position:absolute;left:-7px;top:2px;width:14px;height:6px;background:var(--c)}
+.hb-act{width:56px;height:56px;flex:none;display:grid;place-items:center;border-radius:50%;position:relative;color:var(--c)}
+.hb-act .pr{position:absolute;inset:6px;width:44px;height:44px}
+.ai{display:grid;place-items:center}
+.ai svg{width:20px;height:20px}
+.chk{width:40px;height:40px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--c) 60%,transparent);display:grid;place-items:center;color:var(--c)}
+.chk svg{width:22px;height:22px}
+.hb.done .chk{background:var(--c);border-color:var(--c);color:#fff}
+.hb.jt .chk{animation:pop .4s}
+.hb.jt .chk path{stroke-dasharray:24;animation:draw .35s .05s both}
+@keyframes pop{0%{transform:scale(.75)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.hb.run .hb-act::before{content:"";position:absolute;inset:4px;border-radius:50%;border:2px solid var(--c);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.15);opacity:0}}
+.hint2{font-size:13.5px;color:var(--mut);text-align:center;margin:6px 8px 0}
+.empty{text-align:center;padding:26px 20px 24px;background:var(--sf);border-radius:var(--r);display:grid;justify-items:center;gap:10px;margin-top:6px}
+.empty h3{font-size:18px}
+.empty p{font-size:15px;max-width:34ch}
+.em-art{color:var(--mut)}
+.tip{margin-top:24px;padding:16px 18px;border-radius:var(--r);border:1.5px dashed var(--line);font-size:15px;color:var(--mut)}
+.tip b{display:block;color:var(--ink);margin-bottom:4px;font-size:14.5px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tg{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:var(--sf);text-align:left}
+.tg .hb-ic{width:40px;height:40px;font-size:20px;border-radius:13px}
+.tg b{display:block;font-size:14.5px;line-height:1.2}
+.tg small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+</style>
+<main id="view"></main>
+</div>
+
+<style>
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safeB));z-index:20}
+.tabs button{display:grid;justify-items:center;gap:2px;padding:6px 0 4px;font-size:12.5px;font-weight:600;color:var(--mut);min-height:54px;border-radius:14px}
+.tabs svg{width:24px;height:24px}
+.tabs button.on{color:var(--ink)}
+.tabs button.on svg{color:var(--acc)}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(82px + var(--safeB));width:60px;height:60px;border-radius:20px;background:var(--acc);color:#fff;display:grid;place-items:center;z-index:21;box-shadow:0 10px 22px -10px var(--acc);transition:transform .15s}
+.fab:active{transform:scale(.93)}
+.fab svg{width:28px;height:28px}
+.fab[hidden]{display:none}
+</style>
+<nav class="tabs" id="tabs" aria-label="Faqet">
+<button data-tab="sot" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg><span>Sot</span></button>
+<button data-tab="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-6"/></svg><span>Statistika</span></button>
+<button data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg><span>Shprehitë</span></button>
+<button data-tab="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Arritjet</span></button>
+</nav>
+<button class="fab" id="fab" data-act="add" aria-label="Shto shprehi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<style>
+.card{background:var(--sf);border-radius:var(--r);padding:16px;margin-top:14px}
+.card h3{font-size:17px;font-weight:700}
+.card .sub{font-size:14.5px;color:var(--mut);margin:4px 0 14px}
+.sbig{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
+.sbig b{font:700 clamp(46px,14vw,64px)/.9 var(--disp);letter-spacing:-.04em}
+.sbig span{font-size:15px;color:var(--bandMut);max-width:16em;padding-bottom:4px}
+.dlt{display:inline-block;font-weight:700;font-size:14px;padding:5px 10px;border-radius:10px;background:var(--bandSf);margin-bottom:14px}
+.dlt.up{color:#7fd88f}.dlt.dn{color:#ff9a8a}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--sf);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:40px;border-radius:11px;font-weight:600;font-size:14.5px;color:var(--mut);line-height:1.15;padding:4px}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.seg.dk{background:var(--bandSf)}
+.seg.dk button{color:var(--bandMut)}
+.seg.dk button.on{background:var(--bandInk);color:var(--band)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--sf);border-radius:18px;padding:14px}
+.kpi b{font:600 26px/1 var(--disp);display:block;margin-bottom:6px}
+.kpi span{font-size:13.5px;color:var(--mut);line-height:1.25;display:block}
+.bars{display:flex;align-items:flex-end;gap:3px;height:150px;position:relative;padding:14px 0 0 38px}
+.gl{position:absolute;left:38px;right:0;border-top:1px dashed var(--line);pointer-events:none}
+.gl em{position:absolute;left:-38px;top:-9px;font-style:normal;font-size:12px;color:var(--mut)}
+.bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.bars .b i{display:block;width:100%;max-width:26px;flex:none;background:color-mix(in srgb,var(--acc) 70%,var(--sf));border-radius:5px 5px 2px 2px}
+.bars .b.t i{background:var(--acc)}
+.bars .st{width:6px;height:6px;border-radius:50%;background:var(--sun);margin-bottom:3px;flex:none}
+.bx{display:flex;gap:3px;font-size:12px;color:var(--mut);margin-top:6px;padding-left:38px}
+.bx span{flex:1;text-align:center;white-space:nowrap;overflow:visible;display:flex;justify-content:center}
+.hmw{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:6px;row-gap:4px;--c:var(--acc)}
+.hmm{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;font-size:12px;color:var(--mut)}
+.hmm span{white-space:nowrap;overflow:visible}
+.hmd{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:3px;font-size:12px;color:var(--mut)}
+.hmd span{display:flex;align-items:center;line-height:1}
+.hm{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
+.hm i{aspect-ratio:1;border-radius:3px;background:color-mix(in srgb,var(--sf2) 55%,transparent)}
+.hm i.l0{background:var(--sf2)}
+.hm i.l1{background:color-mix(in srgb,var(--c) 30%,var(--sf2))}
+.hm i.l2{background:color-mix(in srgb,var(--c) 55%,var(--sf2))}
+.hm i.l3{background:color-mix(in srgb,var(--c) 78%,var(--sf2))}
+.hm i.l4{background:var(--c)}
+.hm i.x{background:transparent}
+.hml{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:12px;color:var(--mut);margin-top:8px}
+.hml i{width:11px;height:11px;border-radius:3px}
+.hr{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;align-items:center;gap:10px;min-height:38px;font-size:14.5px;width:100%;text-align:left}
+.hr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr .tr{height:10px;border-radius:6px;background:var(--sf2);overflow:hidden}
+.hr .tr i{display:block;height:100%;border-radius:6px;background:var(--c,var(--acc))}
+.hr b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hr.hi1 .nm{font-weight:700}
+.mbig{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.mbig .mf{font-size:36px}
+.mbig b{font:600 26px/1 var(--disp)}
+.mbars{display:flex;align-items:flex-end;gap:2px;height:56px}
+.mbars i{flex:1;max-width:18px;border-radius:3px 3px 1px 1px;background:var(--sf2)}
+.lst{display:grid;gap:8px}
+.lr{--c:#ef4e2b;display:flex;align-items:center;gap:10px;background:var(--sf);border-radius:18px;padding:8px 8px 8px 10px}
+.lr .hb-ic{width:44px;height:44px;font-size:22px;border-radius:14px}
+.lt{flex:1;display:grid;gap:2px;text-align:left;min-height:44px;align-content:center}
+.lt b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt small{font-size:13px;color:var(--mut)}
+.lr .ib2{background:var(--bg)}
+.brow{display:flex;gap:10px;flex-wrap:wrap}
+.arc{margin-top:22px}
+.arc summary{font-weight:700;font-size:16px;padding:10px 4px;cursor:pointer;color:var(--mut)}
+.arc .lr{margin-bottom:8px;opacity:.85}
+.lvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:4px 0 14px}
+.lvb{width:84px;height:84px;border-radius:26px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 36px/1 var(--disp)}
+.lvn{font:500 18px/1.2 var(--disp);letter-spacing:-.02em}
+.xpb{height:12px;border-radius:7px;background:var(--bandSf);overflow:hidden;margin:10px 0 7px}
+.xpb i{display:block;height:100%;background:var(--sun);border-radius:7px}
+.xps{font-size:14px;color:var(--bandMut)}
+.xprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.xprow span{background:var(--bandSf);border-radius:14px;padding:10px;font-size:13px;color:var(--bandMut);line-height:1.25}
+.xprow b{display:block;font-size:19px;color:var(--bandInk);margin-bottom:3px}
+.ach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ac{background:var(--sf);border-radius:18px;padding:14px 8px 12px;text-align:center;display:grid;justify-items:center;align-content:start;gap:5px}
+.md{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.3);margin-bottom:4px}
+.ac.lk .md{background:var(--sf2);filter:grayscale(1);opacity:.55;box-shadow:none}
+.ac b{font-size:14px;line-height:1.2}
+.ac>span{font-size:13px;color:var(--mut);line-height:1.25}
+.ac small{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ac .pb{width:76%;height:5px;border-radius:3px;background:var(--sf2);overflow:hidden;margin-top:4px}
+.ac .pb i{display:block;height:100%;background:var(--acc)}
+.xpinfo{font-size:14px;margin:0 4px 12px}
+@media(max-width:380px){.ach{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<style>
+.layer{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:absolute;inset:0;background:rgba(12,10,8,.5);opacity:0;transition:opacity .25s}
+.sheet{position:relative;width:100%;max-width:560px;max-height:calc(100% - 20px - var(--safeT));background:var(--bg);border-radius:26px 26px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--safeB)}
+.layer.in .scrim{opacity:1}
+.layer.in .sheet{transform:none}
+.grab{flex:none;height:28px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.grab::before{content:"";width:42px;height:5px;border-radius:3px;background:var(--line)}
+.shc{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 18px 24px;overscroll-behavior:contain}
+.layer.dlg{align-items:center;padding:20px}
+.layer.dlg .sheet{border-radius:24px;max-width:380px;transform:scale(.94);opacity:0;transition:transform .2s,opacity .2s}
+.layer.dlg.in .sheet{transform:none;opacity:1}
+.layer.dlg .shc{padding:22px 20px 20px}
+.dlgt{font:500 20px/1.2 var(--disp);letter-spacing:-.02em;margin-bottom:8px}
+.dlg p{font-size:15px;margin-bottom:18px}
+.shh{display:flex;align-items:center;gap:12px;margin:2px 0 16px}
+.shh h2{flex:1;font:500 21px/1.15 var(--disp);letter-spacing:-.02em}
+.shh p{font-size:14px;margin-top:3px}
+.fld{display:grid;gap:9px;margin-bottom:20px}
+.fld>label,.lbl{font-size:14px;font-weight:700;color:var(--mut)}
+.sl{display:block;font-size:13px;color:var(--mut);margin-bottom:5px;font-weight:600}
+.inp{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg)}
+.inp:focus{border-color:var(--acc);outline:none}
+textarea.inp{min-height:84px;resize:vertical;line-height:1.4}
+.mono{font:13px/1.4 ui-monospace,Menlo,monospace;min-height:180px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:0 14px;border-radius:12px;background:var(--sf);font-weight:600;font-size:14.5px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.emo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.emo button{aspect-ratio:1;border-radius:12px;font-size:22px;line-height:1}
+.emo button.on{background:var(--sf2);box-shadow:inset 0 0 0 2px var(--ink)}
+.cols{display:flex;flex-wrap:wrap;gap:12px}
+.cols button{width:38px;height:38px;border-radius:50%;background:var(--c)}
+.cols button.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--c)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mt{margin-top:10px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:48px;height:48px;flex:none;border-radius:14px;background:var(--sf);display:grid;place-items:center}
+.stepper svg{width:20px;height:20px}
+.stepper input{text-align:center;font-weight:700}
+.stv{flex:1;text-align:center;font-size:15px}
+.stv b{font-size:20px;margin-right:4px}
+.rem{display:flex;gap:8px}
+.rem .inp{flex:1}
+.fld small{font-size:13px;line-height:1.35}
+.tpl{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 20px;padding:0 18px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.tpl button{flex:none;min-height:42px;padding:0 14px;border-radius:13px;background:var(--sf);font-weight:600;font-size:14.5px;white-space:nowrap;scroll-snap-align:start}
+.qa{display:grid;gap:8px}
+.qa button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-radius:16px;background:var(--sf);font-weight:600;font-size:15.5px;text-align:left;width:100%}
+.qa svg{width:20px;height:20px;color:var(--mut);flex:none}
+.qv{font-size:15px;margin:-6px 0 14px}
+.dh{display:flex;align-items:center;gap:14px;margin:2px 0 6px}
+.dh .hb-ic{width:60px;height:60px;font-size:30px;border-radius:20px}
+.dh h2{font:500 22px/1.15 var(--disp);letter-spacing:-.02em}
+.dh p{color:var(--mut);font-size:14px;margin-top:4px}
+.why{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--sf);font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 18px}
+.fig4{background:var(--sf);border-radius:16px;padding:12px 10px;display:grid;gap:5px;align-content:start}
+.fig4 b{font:600 21px/1 var(--disp)}
+.fig4 span{font-size:12.5px;color:var(--mut);line-height:1.2}
+@media(max-width:380px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh b{font-size:16px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wd{font-size:12.5px;color:var(--mut);text-align:center;font-weight:700;padding-bottom:2px}
+.cd{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:600;position:relative;color:var(--mut)}
+.cd.sch{background:var(--sf);color:var(--ink)}
+.cd.part{background:color-mix(in srgb,var(--c) 32%,var(--sf));color:var(--ink)}
+.cd.on{background:var(--c);color:#fff}
+.cd.sk{background:repeating-linear-gradient(135deg,var(--sf) 0 4px,var(--sf2) 4px 8px);color:var(--ink)}
+.cd.out{opacity:.45}
+.cd.tdy{box-shadow:inset 0 0 0 2px var(--ink)}
+.cd.nt::after{content:"";position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:currentColor}
+.cd:disabled{opacity:.3}
+.hint{font-size:13px;margin:8px 0 20px}
+.h3{font-size:16px;font-weight:700;margin:4px 0 10px}
+.notes{display:grid;gap:8px;margin-bottom:18px}
+.nt1{background:var(--sf);border-radius:14px;padding:10px 14px}
+.nt1 small{color:var(--mut);font-size:12.5px}
+.nt1 p{font-size:15px;margin-top:2px;white-space:pre-wrap}
+.dact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:20px}
+.dact .btn{white-space:normal;line-height:1.15}
+.set{background:var(--sf);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.sr{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.sr:last-child{border-bottom:0}
+.sr>svg{width:20px;height:20px;color:var(--mut);flex:none}
+.sr .t{flex:1;display:grid;font-weight:600;font-size:15.5px}
+.sr .t small{color:var(--mut);font-size:13px;font-weight:400;line-height:1.3}
+.sr.red{color:var(--red)}
+.sr.red>svg{color:var(--red)}
+.sr .inp{max-width:52%;min-height:42px}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--sf2);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw.on{background:var(--acc)}
+.sw.on::after{transform:translateX(20px)}
+.sgap{margin-bottom:16px}
+.ver{font-size:13px;color:var(--mut);text-align:center;line-height:1.4}
+.warn{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.tm{display:grid;justify-items:center;gap:16px;padding:4px 0 6px}
+.tmr{position:relative;width:220px;height:220px}
+.tmr svg{display:block}
+.tmr .ctr b{font:600 42px/1 var(--disp);color:var(--ink)}
+.tmr .ctr small{font-size:14px;color:var(--mut);margin-top:8px}
+.tm .row2{width:100%}
+.tm .lbl{justify-self:start}
+.tm .chips{justify-self:stretch}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(152px + var(--safeB));z-index:200;display:grid;gap:8px;width:min(92vw,420px);pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:12px;pointer-events:auto;animation:tin .25s;transition:opacity .3s}
+.toast button{color:var(--acc);font-weight:700;margin-left:auto;min-height:34px;padding:0 6px;flex:none}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+.lock{position:fixed;inset:0;z-index:150;background:var(--band);color:var(--bandInk);display:grid;place-content:center;justify-items:center;gap:20px;padding:24px}
+.lock h2{font:500 20px/1.2 var(--disp)}
+.lk-ic svg{width:34px;height:34px;color:var(--acc)}
+.pdots{display:flex;gap:16px;margin:4px 0 8px}
+.pdots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor}
+.pdots i.on{background:currentColor}
+.dlg .pdots{justify-content:center}
+.kp{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin-bottom:16px}
+.kp button{height:72px;border-radius:50%;background:var(--sf);font:500 26px/1 var(--disp);display:grid;place-items:center}
+.kp button svg{width:24px;height:24px}
+.lock .kp button{background:var(--bandSf);color:var(--bandInk)}
+.lk-f{color:var(--bandMut);font-size:14.5px;min-height:44px;text-decoration:underline}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:190}
+.emrow{display:flex;gap:10px;align-items:center}
+.emrow .emo{flex:1}
+.embig{width:64px;height:64px;flex:none;border-radius:20px;font-size:34px;line-height:1;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 20%,var(--bg));box-shadow:inset 0 0 0 2px var(--c)}
+.epk{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -18px;padding:0 18px 10px}
+.ecats{display:flex;gap:6px;overflow-x:auto;margin:10px -18px 0;padding:0 18px 2px;scrollbar-width:none}
+.ecats button{flex:none;min-height:40px;padding:0 12px;border-radius:12px;background:var(--sf);font-weight:600;font-size:14px;white-space:nowrap}
+.ecats button.on{background:var(--ink);color:var(--bg)}
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px;min-height:120px;align-content:start}
+.eg button{aspect-ratio:1;border-radius:12px;font-size:27px;line-height:1;display:grid;place-items:center;position:relative}
+.eg button:hover{background:var(--sf)}
+.eg button.on{background:var(--sf2);box-shadow:inset 0 0 0 2px var(--ink)}
+.eg button.us{opacity:.5}
+.eg button.us::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.enone{grid-column:1/-1;padding:20px 4px;font-size:15px}
+.ehint{font-size:13px;margin-top:8px}
+.addrow{width:100%;min-height:58px;margin-top:2px;border:2px dashed var(--line);border-radius:var(--r);color:var(--mut);font-weight:700;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.addrow:active{background:var(--sf)}
+.addrow svg{width:20px;height:20px}
+.qa button.red,.qa button.red svg{color:var(--red)}
+.lhint{font-size:14px;color:var(--bandMut);margin:-8px 0 14px}
+</style>
+<div id="layers"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const a=String(s).split('-');return new Date(+a[0],(+a[1]||1)-1,+a[2]||1)};
+const today=()=>ds(new Date());
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const dow=s=>pd(s).getDay();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fmtN=n=>Number(n).toLocaleString('sq-AL',{maximumFractionDigits:2});
+
+const DL=['E diel','E hënë','E martë','E mërkurë','E enjte','E premte','E shtunë'];
+const DDEF=['e diela','e hëna','e marta','e mërkura','e enjtja','e premtja','e shtuna'];
+const DS=['Die','Hën','Mar','Mër','Enj','Pre','Sht'];
+const BYDAY=['SU','MO','TU','WE','TH','FR','SA'];
+const MON=['janar','shkurt','mars','prill','maj','qershor','korrik','gusht','shtator','tetor','nëntor','dhjetor'];
+const COLORS=[['#ef4e2b','Domate'],['#ff8a1f','Portokalli'],['#f5b700','Diell'],['#3daa5c','Gjethe'],['#13a89e','Bruz'],['#2f8fe6','Qiell'],['#4f5bd5','Indigo'],['#9b4dca','Kumbull'],['#e8508a','Rozë'],['#6b7a8f','Gri']];
+const EMO='💧 📖 🧘 💪 🏃 🚶 🚴 🏊 😴 🍎 🥗 🥛 🍵 ☕ 🍬 🚭 📵 💊 🦷 🧴 🚿 🛏️ ✍️ 📝 📚 🎓 🗣️ 🧠 💻 📈 💰 🎯 🎸 🎨 🎧 🧹 🌱 🌳 ☀️ 🌙 🙏 😊 ❤️ 📞 🐕 🧩 ⏰ 🧊'.split(' ');
+const EMOJI=[
+["Fytyra","😀","😀|grinning face~😃|grinning face with big eyes~😄|grinning face with smiling eyes~😁|beaming face with smiling eyes~😆|grinning squinting face~😅|grinning face with sweat~🤣|rolling on the floor laughing~😂|face with tears of joy~🙂|slightly smiling face~🙃|upside-down face~🫠|melting face~😉|winking face~😊|smiling face with smiling eyes~😇|smiling face with halo~🥰|smiling face with hearts~😍|smiling face with heart-eyes~🤩|star-struck~😘|face blowing a kiss~😗|kissing face~☺️|smiling face~😚|kissing face with closed eyes~😙|kissing face with smiling eyes~🥲|smiling face with tear~😋|face savoring food~😛|face with tongue~😜|winking face with tongue~🤪|zany face~😝|squinting face with tongue~🤑|money-mouth face~🤗|smiling face with open hands~🤭|face with hand over mouth~🫢|face with open eyes and hand over mouth~🫣|face with peeking eye~🤫|shushing face~🤔|thinking face~🫡|saluting face~🤐|zipper-mouth face~🤨|face with raised eyebrow~😐|neutral face~😑|expressionless face~😶|face without mouth~🫥|dotted line face~😶‍🌫️|face in clouds~😏|smirking face~😒|unamused face~🙄|face with rolling eyes~😬|grimacing face~😮‍💨|face exhaling~🤥|lying face~🫨|shaking face~😌|relieved face~😔|pensive face~😪|sleepy face~🤤|drooling face~😴|sleeping face~😷|face with medical mask~🤒|face with thermometer~🤕|face with head-bandage~🤢|nauseated face~🤮|face vomiting~🤧|sneezing face~🥵|hot face~🥶|cold face~🥴|woozy face~😵|face with crossed-out eyes~😵‍💫|face with spiral eyes~🤯|exploding head~🤠|cowboy hat face~🥳|partying face~🥸|disguised face~😎|smiling face with sunglasses~🤓|nerd face~🧐|face with monocle~😕|confused face~🫤|face with diagonal mouth~😟|worried face~🙁|slightly frowning face~☹️|frowning face~😮|face with open mouth~😯|hushed face~😲|astonished face~😳|flushed face~🥺|pleading face~🥹|face holding back tears~😦|frowning face with open mouth~😧|anguished face~😨|fearful face~😰|anxious face with sweat~😥|sad but relieved face~😢|crying face~😭|loudly crying face~😱|face screaming in fear~😖|confounded face~😣|persevering face~😞|disappointed face~😓|downcast face with sweat~😩|weary face~😫|tired face~🥱|yawning face~😤|face with steam from nose~😡|enraged face~😠|angry face~🤬|face with symbols on mouth~😈|smiling face with horns~👿|angry face with horns~💀|skull~☠️|skull and crossbones~💩|pile of poo~🤡|clown face~👹|ogre~👺|goblin~👻|ghost~👽|alien~👾|alien monster~🤖|robot~😺|grinning cat~😸|grinning cat with smiling eyes~😹|cat with tears of joy~😻|smiling cat with heart-eyes~😼|cat with wry smile~😽|kissing cat~🙀|weary cat~😿|crying cat~😾|pouting cat~🙈|see-no-evil monkey~🙉|hear-no-evil monkey~🙊|speak-no-evil monkey~💌|love letter~💘|heart with arrow~💝|heart with ribbon~💖|sparkling heart~💗|growing heart~💓|beating heart~💞|revolving hearts~💕|two hearts~💟|heart decoration~❣️|heart exclamation~💔|broken heart~❤️‍🔥|heart on fire~❤️‍🩹|mending heart~❤️|red heart~🩷|pink heart~🧡|orange heart~💛|yellow heart~💚|green heart~💙|blue heart~🩵|light blue heart~💜|purple heart~🤎|brown heart~🖤|black heart~🩶|grey heart~🤍|white heart~💋|kiss mark~💯|hundred points~💢|anger symbol~💥|collision~💫|dizzy~💦|sweat droplets~💨|dashing away~🕳️|hole~💬|speech balloon~👁️‍🗨️|eye in speech bubble~🗨️|left speech bubble~🗯️|right anger bubble~💭|thought balloon~💤|zzz"],
+["Njerëz","🙋","👋|waving hand~🤚|raised back of hand~🖐️|hand with fingers splayed~✋|raised hand~🖖|vulcan salute~🫱|rightwards hand~🫲|leftwards hand~🫳|palm down hand~🫴|palm up hand~🫷|leftwards pushing hand~🫸|rightwards pushing hand~👌|ok hand~🤌|pinched fingers~🤏|pinching hand~✌️|victory hand~🤞|crossed fingers~🫰|hand with index finger and thumb crossed~🤟|love-you gesture~🤘|sign of the horns~🤙|call me hand~👈|backhand index pointing left~👉|backhand index pointing right~👆|backhand index pointing up~🖕|middle finger~👇|backhand index pointing down~☝️|index pointing up~🫵|index pointing at the viewer~👍|thumbs up~👎|thumbs down~✊|raised fist~👊|oncoming fist~🤛|left-facing fist~🤜|right-facing fist~👏|clapping hands~🙌|raising hands~🫶|heart hands~👐|open hands~🤲|palms up together~🤝|handshake~🙏|folded hands~✍️|writing hand~💅|nail polish~🤳|selfie~💪|flexed biceps~🦾|mechanical arm~🦿|mechanical leg~🦵|leg~🦶|foot~👂|ear~🦻|ear with hearing aid~👃|nose~🧠|brain~🫀|anatomical heart~🫁|lungs~🦷|tooth~🦴|bone~👀|eyes~👁️|eye~👅|tongue~👄|mouth~🫦|biting lip~👶|baby~🧒|child~👦|boy~👧|girl~🧑|person~👱|person blond hair~👨|man~🧔|person beard~🧔‍♂️|man beard~🧔‍♀️|woman beard~👨‍🦰|man red hair~👨‍🦱|man curly hair~👨‍🦳|man white hair~👨‍🦲|man bald~👩|woman~👩‍🦰|woman red hair~🧑‍🦰|person red hair~👩‍🦱|woman curly hair~🧑‍🦱|person curly hair~👩‍🦳|woman white hair~🧑‍🦳|person white hair~👩‍🦲|woman bald~🧑‍🦲|person bald~👱‍♀️|woman blond hair~👱‍♂️|man blond hair~🧓|older person~👴|old man~👵|old woman~🙍|person frowning~🙍‍♂️|man frowning~🙍‍♀️|woman frowning~🙎|person pouting~🙎‍♂️|man pouting~🙎‍♀️|woman pouting~🙅|person gesturing no~🙅‍♂️|man gesturing no~🙅‍♀️|woman gesturing no~🙆|person gesturing ok~🙆‍♂️|man gesturing ok~🙆‍♀️|woman gesturing ok~💁|person tipping hand~💁‍♂️|man tipping hand~💁‍♀️|woman tipping hand~🙋|person raising hand~🙋‍♂️|man raising hand~🙋‍♀️|woman raising hand~🧏|deaf person~🧏‍♂️|deaf man~🧏‍♀️|deaf woman~🙇|person bowing~🙇‍♂️|man bowing~🙇‍♀️|woman bowing~🤦|person facepalming~🤦‍♂️|man facepalming~🤦‍♀️|woman facepalming~🤷|person shrugging~🤷‍♂️|man shrugging~🤷‍♀️|woman shrugging~🧑‍⚕️|health worker~👨‍⚕️|man health worker~👩‍⚕️|woman health worker~🧑‍🎓|student~👨‍🎓|man student~👩‍🎓|woman student~🧑‍🏫|teacher~👨‍🏫|man teacher~👩‍🏫|woman teacher~🧑‍⚖️|judge~👨‍⚖️|man judge~👩‍⚖️|woman judge~🧑‍🌾|farmer~👨‍🌾|man farmer~👩‍🌾|woman farmer~🧑‍🍳|cook~👨‍🍳|man cook~👩‍🍳|woman cook~🧑‍🔧|mechanic~👨‍🔧|man mechanic~👩‍🔧|woman mechanic~🧑‍🏭|factory worker~👨‍🏭|man factory worker~👩‍🏭|woman factory worker~🧑‍💼|office worker~👨‍💼|man office worker~👩‍💼|woman office worker~🧑‍🔬|scientist~👨‍🔬|man scientist~👩‍🔬|woman scientist~🧑‍💻|technologist~👨‍💻|man technologist~👩‍💻|woman technologist~🧑‍🎤|singer~👨‍🎤|man singer~👩‍🎤|woman singer~🧑‍🎨|artist~👨‍🎨|man artist~👩‍🎨|woman artist~🧑‍✈️|pilot~👨‍✈️|man pilot~👩‍✈️|woman pilot~🧑‍🚀|astronaut~👨‍🚀|man astronaut~👩‍🚀|woman astronaut~🧑‍🚒|firefighter~👨‍🚒|man firefighter~👩‍🚒|woman firefighter~👮|police officer~👮‍♂️|man police officer~👮‍♀️|woman police officer~🕵️|detective~🕵️‍♂️|man detective~🕵️‍♀️|woman detective~💂|guard~💂‍♂️|man guard~💂‍♀️|woman guard~🥷|ninja~👷|construction worker~👷‍♂️|man construction worker~👷‍♀️|woman construction worker~🫅|person with crown~🤴|prince~👸|princess~👳|person wearing turban~👳‍♂️|man wearing turban~👳‍♀️|woman wearing turban~👲|person with skullcap~🧕|woman with headscarf~🤵|person in tuxedo~🤵‍♂️|man in tuxedo~🤵‍♀️|woman in tuxedo~👰|person with veil~👰‍♂️|man with veil~👰‍♀️|woman with veil~🤰|pregnant woman~🫃|pregnant man~🫄|pregnant person~🤱|breast-feeding~👩‍🍼|woman feeding baby~👨‍🍼|man feeding baby~🧑‍🍼|person feeding baby~👼|baby angel~🎅|santa claus~🤶|mrs. claus~🧑‍🎄|mx claus~🦸|superhero~🦸‍♂️|man superhero~🦸‍♀️|woman superhero~🦹|supervillain~🦹‍♂️|man supervillain~🦹‍♀️|woman supervillain~🧙|mage~🧙‍♂️|man mage~🧙‍♀️|woman mage~🧚|fairy~🧚‍♂️|man fairy~🧚‍♀️|woman fairy~🧛|vampire~🧛‍♂️|man vampire~🧛‍♀️|woman vampire~🧜|merperson~🧜‍♂️|merman~🧜‍♀️|mermaid~🧝|elf~🧝‍♂️|man elf~🧝‍♀️|woman elf~🧞|genie~🧞‍♂️|man genie~🧞‍♀️|woman genie~🧟|zombie~🧟‍♂️|man zombie~🧟‍♀️|woman zombie~🧌|troll~💆|person getting massage~💆‍♂️|man getting massage~💆‍♀️|woman getting massage~💇|person getting haircut~💇‍♂️|man getting haircut~💇‍♀️|woman getting haircut~🚶|person walking~🚶‍♂️|man walking~🚶‍♀️|woman walking~🧍|person standing~🧍‍♂️|man standing~🧍‍♀️|woman standing~🧎|person kneeling~🧎‍♂️|man kneeling~🧎‍♀️|woman kneeling~🧑‍🦯|person with white cane~👨‍🦯|man with white cane~👩‍🦯|woman with white cane~🧑‍🦼|person in motorized wheelchair~👨‍🦼|man in motorized wheelchair~👩‍🦼|woman in motorized wheelchair~🧑‍🦽|person in manual wheelchair~👨‍🦽|man in manual wheelchair~👩‍🦽|woman in manual wheelchair~🏃|person running~🏃‍♂️|man running~🏃‍♀️|woman running~💃|woman dancing~🕺|man dancing~🕴️|person in suit levitating~👯|people with bunny ears~👯‍♂️|men with bunny ears~👯‍♀️|women with bunny ears~🧖|person in steamy room~🧖‍♂️|man in steamy room~🧖‍♀️|woman in steamy room~🧗|person climbing~🧗‍♂️|man climbing~🧗‍♀️|woman climbing~🤺|person fencing~🏇|horse racing~⛷️|skier~🏂|snowboarder~🏌️|person golfing~🏌️‍♂️|man golfing~🏌️‍♀️|woman golfing~🏄|person surfing~🏄‍♂️|man surfing~🏄‍♀️|woman surfing~🚣|person rowing boat~🚣‍♂️|man rowing boat~🚣‍♀️|woman rowing boat~🏊|person swimming~🏊‍♂️|man swimming~🏊‍♀️|woman swimming~⛹️|person bouncing ball~⛹️‍♂️|man bouncing ball~⛹️‍♀️|woman bouncing ball~🏋️|person lifting weights~🏋️‍♂️|man lifting weights~🏋️‍♀️|woman lifting weights~🚴|person biking~🚴‍♂️|man biking~🚴‍♀️|woman biking~🚵|person mountain biking~🚵‍♂️|man mountain biking~🚵‍♀️|woman mountain biking~🤸|person cartwheeling~🤸‍♂️|man cartwheeling~🤸‍♀️|woman cartwheeling~🤼|people wrestling~🤼‍♂️|men wrestling~🤼‍♀️|women wrestling~🤽|person playing water polo~🤽‍♂️|man playing water polo~🤽‍♀️|woman playing water polo~🤾|person playing handball~🤾‍♂️|man playing handball~🤾‍♀️|woman playing handball~🤹|person juggling~🤹‍♂️|man juggling~🤹‍♀️|woman juggling~🧘|person in lotus position~🧘‍♂️|man in lotus position~🧘‍♀️|woman in lotus position~🛀|person taking bath~🛌|person in bed~🧑‍🤝‍🧑|people holding hands~👭|women holding hands~👫|woman and man holding hands~👬|men holding hands~💏|kiss~👩‍❤️‍💋‍👨|kiss woman, man~👨‍❤️‍💋‍👨|kiss man, man~👩‍❤️‍💋‍👩|kiss woman, woman~💑|couple with heart~👩‍❤️‍👨|couple with heart woman, man~👨‍❤️‍👨|couple with heart man, man~👩‍❤️‍👩|couple with heart woman, woman~👨‍👩‍👦|family man, woman, boy~👨‍👩‍👧|family man, woman, girl~👨‍👩‍👧‍👦|family man, woman, girl, boy~👨‍👩‍👦‍👦|family man, woman, boy, boy~👨‍👩‍👧‍👧|family man, woman, girl, girl~👨‍👨‍👦|family man, man, boy~👨‍👨‍👧|family man, man, girl~👨‍👨‍👧‍👦|family man, man, girl, boy~👨‍👨‍👦‍👦|family man, man, boy, boy~👨‍👨‍👧‍👧|family man, man, girl, girl~👩‍👩‍👦|family woman, woman, boy~👩‍👩‍👧|family woman, woman, girl~👩‍👩‍👧‍👦|family woman, woman, girl, boy~👩‍👩‍👦‍👦|family woman, woman, boy, boy~👩‍👩‍👧‍👧|family woman, woman, girl, girl~👨‍👦|family man, boy~👨‍👦‍👦|family man, boy, boy~👨‍👧|family man, girl~👨‍👧‍👦|family man, girl, boy~👨‍👧‍👧|family man, girl, girl~👩‍👦|family woman, boy~👩‍👦‍👦|family woman, boy, boy~👩‍👧|family woman, girl~👩‍👧‍👦|family woman, girl, boy~👩‍👧‍👧|family woman, girl, girl~🗣️|speaking head~👤|bust in silhouette~👥|busts in silhouette~🫂|people hugging~👪|family~👣|footprints"],
+["Natyra","🐶","🐵|monkey face~🐒|monkey~🦍|gorilla~🦧|orangutan~🐶|dog face~🐕|dog~🦮|guide dog~🐕‍🦺|service dog~🐩|poodle~🐺|wolf~🦊|fox~🦝|raccoon~🐱|cat face~🐈|cat~🐈‍⬛|black cat~🦁|lion~🐯|tiger face~🐅|tiger~🐆|leopard~🐴|horse face~🫎|moose~🫏|donkey~🐎|horse~🦄|unicorn~🦓|zebra~🦌|deer~🦬|bison~🐮|cow face~🐂|ox~🐃|water buffalo~🐄|cow~🐷|pig face~🐖|pig~🐗|boar~🐽|pig nose~🐏|ram~🐑|ewe~🐐|goat~🐪|camel~🐫|two-hump camel~🦙|llama~🦒|giraffe~🐘|elephant~🦣|mammoth~🦏|rhinoceros~🦛|hippopotamus~🐭|mouse face~🐁|mouse~🐀|rat~🐹|hamster~🐰|rabbit face~🐇|rabbit~🐿️|chipmunk~🦫|beaver~🦔|hedgehog~🦇|bat~🐻|bear~🐻‍❄️|polar bear~🐨|koala~🐼|panda~🦥|sloth~🦦|otter~🦨|skunk~🦘|kangaroo~🦡|badger~🐾|paw prints~🦃|turkey~🐔|chicken~🐓|rooster~🐣|hatching chick~🐤|baby chick~🐥|front-facing baby chick~🐦|bird~🐧|penguin~🕊️|dove~🦅|eagle~🦆|duck~🦢|swan~🦉|owl~🦤|dodo~🪶|feather~🦩|flamingo~🦚|peacock~🦜|parrot~🪽|wing~🐦‍⬛|black bird~🪿|goose~🐸|frog~🐊|crocodile~🐢|turtle~🦎|lizard~🐍|snake~🐲|dragon face~🐉|dragon~🦕|sauropod~🦖|t-rex~🐳|spouting whale~🐋|whale~🐬|dolphin~🦭|seal~🐟|fish~🐠|tropical fish~🐡|blowfish~🦈|shark~🐙|octopus~🐚|spiral shell~🪸|coral~🪼|jellyfish~🦀|crab~🦞|lobster~🦐|shrimp~🦑|squid~🦪|oyster~🐌|snail~🦋|butterfly~🐛|bug~🐜|ant~🐝|honeybee~🪲|beetle~🐞|lady beetle~🦗|cricket~🪳|cockroach~🕷️|spider~🕸️|spider web~🦂|scorpion~🦟|mosquito~🪰|fly~🪱|worm~🦠|microbe~💐|bouquet~🌸|cherry blossom~💮|white flower~🪷|lotus~🏵️|rosette~🌹|rose~🥀|wilted flower~🌺|hibiscus~🌻|sunflower~🌼|blossom~🌷|tulip~🪻|hyacinth~🌱|seedling~🪴|potted plant~🌲|evergreen tree~🌳|deciduous tree~🌴|palm tree~🌵|cactus~🌾|sheaf of rice~🌿|herb~☘️|shamrock~🍀|four leaf clover~🍁|maple leaf~🍂|fallen leaf~🍃|leaf fluttering in wind~🪹|empty nest~🪺|nest with eggs~🍄|mushroom"],
+["Ushqim","🍎","🍇|grapes~🍈|melon~🍉|watermelon~🍊|tangerine~🍋|lemon~🍌|banana~🍍|pineapple~🥭|mango~🍎|red apple~🍏|green apple~🍐|pear~🍑|peach~🍒|cherries~🍓|strawberry~🫐|blueberries~🥝|kiwi fruit~🍅|tomato~🫒|olive~🥥|coconut~🥑|avocado~🍆|eggplant~🥔|potato~🥕|carrot~🌽|ear of corn~🌶️|hot pepper~🫑|bell pepper~🥒|cucumber~🥬|leafy green~🥦|broccoli~🧄|garlic~🧅|onion~🥜|peanuts~🫘|beans~🌰|chestnut~🫚|ginger root~🫛|pea pod~🍞|bread~🥐|croissant~🥖|baguette bread~🫓|flatbread~🥨|pretzel~🥯|bagel~🥞|pancakes~🧇|waffle~🧀|cheese wedge~🍖|meat on bone~🍗|poultry leg~🥩|cut of meat~🥓|bacon~🍔|hamburger~🍟|french fries~🍕|pizza~🌭|hot dog~🥪|sandwich~🌮|taco~🌯|burrito~🫔|tamale~🥙|stuffed flatbread~🧆|falafel~🥚|egg~🍳|cooking~🥘|shallow pan of food~🍲|pot of food~🫕|fondue~🥣|bowl with spoon~🥗|green salad~🍿|popcorn~🧈|butter~🧂|salt~🥫|canned food~🍱|bento box~🍘|rice cracker~🍙|rice ball~🍚|cooked rice~🍛|curry rice~🍜|steaming bowl~🍝|spaghetti~🍠|roasted sweet potato~🍢|oden~🍣|sushi~🍤|fried shrimp~🍥|fish cake with swirl~🥮|moon cake~🍡|dango~🥟|dumpling~🥠|fortune cookie~🥡|takeout box~🍦|soft ice cream~🍧|shaved ice~🍨|ice cream~🍩|doughnut~🍪|cookie~🎂|birthday cake~🍰|shortcake~🧁|cupcake~🥧|pie~🍫|chocolate bar~🍬|candy~🍭|lollipop~🍮|custard~🍯|honey pot~🍼|baby bottle~🥛|glass of milk~☕|hot beverage~🫖|teapot~🍵|teacup without handle~🍶|sake~🍾|bottle with popping cork~🍷|wine glass~🍸|cocktail glass~🍹|tropical drink~🍺|beer mug~🍻|clinking beer mugs~🥂|clinking glasses~🥃|tumbler glass~🫗|pouring liquid~🥤|cup with straw~🧋|bubble tea~🧃|beverage box~🧉|mate~🧊|ice~🥢|chopsticks~🍽️|fork and knife with plate~🍴|fork and knife~🥄|spoon~🔪|kitchen knife~🫙|jar~🏺|amphora"],
+["Vende","✈️","🌍|globe showing europe-africa~🌎|globe showing americas~🌏|globe showing asia-australia~🌐|globe with meridians~🗺️|world map~🗾|map of japan~🧭|compass~🏔️|snow-capped mountain~⛰️|mountain~🌋|volcano~🗻|mount fuji~🏕️|camping~🏖️|beach with umbrella~🏜️|desert~🏝️|desert island~🏞️|national park~🏟️|stadium~🏛️|classical building~🏗️|building construction~🧱|brick~🪨|rock~🪵|wood~🛖|hut~🏘️|houses~🏚️|derelict house~🏠|house~🏡|house with garden~🏢|office building~🏣|japanese post office~🏤|post office~🏥|hospital~🏦|bank~🏨|hotel~🏩|love hotel~🏪|convenience store~🏫|school~🏬|department store~🏭|factory~🏯|japanese castle~🏰|castle~💒|wedding~🗼|tokyo tower~🗽|statue of liberty~⛪|church~🕌|mosque~🛕|hindu temple~🕍|synagogue~⛩️|shinto shrine~🕋|kaaba~⛲|fountain~⛺|tent~🌁|foggy~🌃|night with stars~🏙️|cityscape~🌄|sunrise over mountains~🌅|sunrise~🌆|cityscape at dusk~🌇|sunset~🌉|bridge at night~♨️|hot springs~🎠|carousel horse~🛝|playground slide~🎡|ferris wheel~🎢|roller coaster~💈|barber pole~🎪|circus tent~🚂|locomotive~🚃|railway car~🚄|high-speed train~🚅|bullet train~🚆|train~🚇|metro~🚈|light rail~🚉|station~🚊|tram~🚝|monorail~🚞|mountain railway~🚋|tram car~🚌|bus~🚍|oncoming bus~🚎|trolleybus~🚐|minibus~🚑|ambulance~🚒|fire engine~🚓|police car~🚔|oncoming police car~🚕|taxi~🚖|oncoming taxi~🚗|automobile~🚘|oncoming automobile~🚙|sport utility vehicle~🛻|pickup truck~🚚|delivery truck~🚛|articulated lorry~🚜|tractor~🏎️|racing car~🏍️|motorcycle~🛵|motor scooter~🦽|manual wheelchair~🦼|motorized wheelchair~🛺|auto rickshaw~🚲|bicycle~🛴|kick scooter~🛹|skateboard~🛼|roller skate~🚏|bus stop~🛣️|motorway~🛤️|railway track~🛢️|oil drum~⛽|fuel pump~🛞|wheel~🚨|police car light~🚥|horizontal traffic light~🚦|vertical traffic light~🛑|stop sign~🚧|construction~⚓|anchor~🛟|ring buoy~⛵|sailboat~🛶|canoe~🚤|speedboat~🛳️|passenger ship~⛴️|ferry~🛥️|motor boat~🚢|ship~✈️|airplane~🛩️|small airplane~🛫|airplane departure~🛬|airplane arrival~🪂|parachute~💺|seat~🚁|helicopter~🚟|suspension railway~🚠|mountain cableway~🚡|aerial tramway~🛰️|satellite~🚀|rocket~🛸|flying saucer~🛎️|bellhop bell~🧳|luggage~⌛|hourglass done~⏳|hourglass not done~⌚|watch~⏰|alarm clock~⏱️|stopwatch~⏲️|timer clock~🕰️|mantelpiece clock~🕛|twelve o'clock~🕧|twelve-thirty~🕐|one o'clock~🕜|one-thirty~🕑|two o'clock~🕝|two-thirty~🕒|three o'clock~🕞|three-thirty~🕓|four o'clock~🕟|four-thirty~🕔|five o'clock~🕠|five-thirty~🕕|six o'clock~🕡|six-thirty~🕖|seven o'clock~🕢|seven-thirty~🕗|eight o'clock~🕣|eight-thirty~🕘|nine o'clock~🕤|nine-thirty~🕙|ten o'clock~🕥|ten-thirty~🕚|eleven o'clock~🕦|eleven-thirty~🌑|new moon~🌒|waxing crescent moon~🌓|first quarter moon~🌔|waxing gibbous moon~🌕|full moon~🌖|waning gibbous moon~🌗|last quarter moon~🌘|waning crescent moon~🌙|crescent moon~🌚|new moon face~🌛|first quarter moon face~🌜|last quarter moon face~🌡️|thermometer~☀️|sun~🌝|full moon face~🌞|sun with face~🪐|ringed planet~⭐|star~🌟|glowing star~🌠|shooting star~🌌|milky way~☁️|cloud~⛅|sun behind cloud~⛈️|cloud with lightning and rain~🌤️|sun behind small cloud~🌥️|sun behind large cloud~🌦️|sun behind rain cloud~🌧️|cloud with rain~🌨️|cloud with snow~🌩️|cloud with lightning~🌪️|tornado~🌫️|fog~🌬️|wind face~🌀|cyclone~🌈|rainbow~🌂|closed umbrella~☂️|umbrella~☔|umbrella with rain drops~⛱️|umbrella on ground~⚡|high voltage~❄️|snowflake~☃️|snowman~⛄|snowman without snow~☄️|comet~🔥|fire~💧|droplet~🌊|water wave"],
+["Aktivitete","⚽","🎃|jack-o-lantern~🎄|christmas tree~🎆|fireworks~🎇|sparkler~🧨|firecracker~✨|sparkles~🎈|balloon~🎉|party popper~🎊|confetti ball~🎋|tanabata tree~🎍|pine decoration~🎎|japanese dolls~🎏|carp streamer~🎐|wind chime~🎑|moon viewing ceremony~🧧|red envelope~🎀|ribbon~🎁|wrapped gift~🎗️|reminder ribbon~🎟️|admission tickets~🎫|ticket~🎖️|military medal~🏆|trophy~🏅|sports medal~🥇|1st place medal~🥈|2nd place medal~🥉|3rd place medal~⚽|soccer ball~⚾|baseball~🥎|softball~🏀|basketball~🏐|volleyball~🏈|american football~🏉|rugby football~🎾|tennis~🥏|flying disc~🎳|bowling~🏏|cricket game~🏑|field hockey~🏒|ice hockey~🥍|lacrosse~🏓|ping pong~🏸|badminton~🥊|boxing glove~🥋|martial arts uniform~🥅|goal net~⛳|flag in hole~⛸️|ice skate~🎣|fishing pole~🤿|diving mask~🎽|running shirt~🎿|skis~🛷|sled~🥌|curling stone~🎯|bullseye~🪀|yo-yo~🪁|kite~🔫|water pistol~🎱|pool 8 ball~🔮|crystal ball~🪄|magic wand~🎮|video game~🕹️|joystick~🎰|slot machine~🎲|game die~🧩|puzzle piece~🧸|teddy bear~🪅|piñata~🪩|mirror ball~🪆|nesting dolls~♠️|spade suit~♥️|heart suit~♦️|diamond suit~♣️|club suit~♟️|chess pawn~🃏|joker~🀄|mahjong red dragon~🎴|flower playing cards~🎭|performing arts~🖼️|framed picture~🎨|artist palette~🧵|thread~🪡|sewing needle~🧶|yarn~🪢|knot"],
+["Objekte","💡","👓|glasses~🕶️|sunglasses~🥽|goggles~🥼|lab coat~🦺|safety vest~👔|necktie~👕|t-shirt~👖|jeans~🧣|scarf~🧤|gloves~🧥|coat~🧦|socks~👗|dress~👘|kimono~🥻|sari~🩱|one-piece swimsuit~🩲|briefs~🩳|shorts~👙|bikini~👚|woman's clothes~🪭|folding hand fan~👛|purse~👜|handbag~👝|clutch bag~🛍️|shopping bags~🎒|backpack~🩴|thong sandal~👞|man's shoe~👟|running shoe~🥾|hiking boot~🥿|flat shoe~👠|high-heeled shoe~👡|woman's sandal~🩰|ballet shoes~👢|woman's boot~🪮|hair pick~👑|crown~👒|woman's hat~🎩|top hat~🎓|graduation cap~🧢|billed cap~🪖|military helmet~⛑️|rescue worker's helmet~📿|prayer beads~💄|lipstick~💍|ring~💎|gem stone~🔇|muted speaker~🔈|speaker low volume~🔉|speaker medium volume~🔊|speaker high volume~📢|loudspeaker~📣|megaphone~📯|postal horn~🔔|bell~🔕|bell with slash~🎼|musical score~🎵|musical note~🎶|musical notes~🎙️|studio microphone~🎚️|level slider~🎛️|control knobs~🎤|microphone~🎧|headphone~📻|radio~🎷|saxophone~🪗|accordion~🎸|guitar~🎹|musical keyboard~🎺|trumpet~🎻|violin~🪕|banjo~🥁|drum~🪘|long drum~🪇|maracas~🪈|flute~📱|mobile phone~📲|mobile phone with arrow~☎️|telephone~📞|telephone receiver~📟|pager~📠|fax machine~🔋|battery~🪫|low battery~🔌|electric plug~💻|laptop~🖥️|desktop computer~🖨️|printer~⌨️|keyboard~🖱️|computer mouse~🖲️|trackball~💽|computer disk~💾|floppy disk~💿|optical disk~📀|dvd~🧮|abacus~🎥|movie camera~🎞️|film frames~📽️|film projector~🎬|clapper board~📺|television~📷|camera~📸|camera with flash~📹|video camera~📼|videocassette~🔍|magnifying glass tilted left~🔎|magnifying glass tilted right~🕯️|candle~💡|light bulb~🔦|flashlight~🏮|red paper lantern~🪔|diya lamp~📔|notebook with decorative cover~📕|closed book~📖|open book~📗|green book~📘|blue book~📙|orange book~📚|books~📓|notebook~📒|ledger~📃|page with curl~📜|scroll~📄|page facing up~📰|newspaper~🗞️|rolled-up newspaper~📑|bookmark tabs~🔖|bookmark~🏷️|label~💰|money bag~🪙|coin~💴|yen banknote~💵|dollar banknote~💶|euro banknote~💷|pound banknote~💸|money with wings~💳|credit card~🧾|receipt~💹|chart increasing with yen~✉️|envelope~📧|e-mail~📨|incoming envelope~📩|envelope with arrow~📤|outbox tray~📥|inbox tray~📦|package~📫|closed mailbox with raised flag~📪|closed mailbox with lowered flag~📬|open mailbox with raised flag~📭|open mailbox with lowered flag~📮|postbox~🗳️|ballot box with ballot~✏️|pencil~✒️|black nib~🖋️|fountain pen~🖊️|pen~🖌️|paintbrush~🖍️|crayon~📝|memo~💼|briefcase~📁|file folder~📂|open file folder~🗂️|card index dividers~📅|calendar~📆|tear-off calendar~🗒️|spiral notepad~🗓️|spiral calendar~📇|card index~📈|chart increasing~📉|chart decreasing~📊|bar chart~📋|clipboard~📌|pushpin~📍|round pushpin~📎|paperclip~🖇️|linked paperclips~📏|straight ruler~📐|triangular ruler~✂️|scissors~🗃️|card file box~🗄️|file cabinet~🗑️|wastebasket~🔒|locked~🔓|unlocked~🔏|locked with pen~🔐|locked with key~🔑|key~🗝️|old key~🔨|hammer~🪓|axe~⛏️|pick~⚒️|hammer and pick~🛠️|hammer and wrench~🗡️|dagger~⚔️|crossed swords~💣|bomb~🪃|boomerang~🏹|bow and arrow~🛡️|shield~🪚|carpentry saw~🔧|wrench~🪛|screwdriver~🔩|nut and bolt~⚙️|gear~🗜️|clamp~⚖️|balance scale~🦯|white cane~🔗|link~⛓️|chains~🪝|hook~🧰|toolbox~🧲|magnet~🪜|ladder~⚗️|alembic~🧪|test tube~🧫|petri dish~🧬|dna~🔬|microscope~🔭|telescope~📡|satellite antenna~💉|syringe~🩸|drop of blood~💊|pill~🩹|adhesive bandage~🩼|crutch~🩺|stethoscope~🩻|x-ray~🚪|door~🛗|elevator~🪞|mirror~🪟|window~🛏️|bed~🛋️|couch and lamp~🪑|chair~🚽|toilet~🪠|plunger~🚿|shower~🛁|bathtub~🪤|mouse trap~🪒|razor~🧴|lotion bottle~🧷|safety pin~🧹|broom~🧺|basket~🧻|roll of paper~🪣|bucket~🧼|soap~🫧|bubbles~🪥|toothbrush~🧽|sponge~🧯|fire extinguisher~🛒|shopping cart~🚬|cigarette~⚰️|coffin~🪦|headstone~⚱️|funeral urn~🧿|nazar amulet~🪬|hamsa~🗿|moai~🪧|placard~🪪|identification card"],
+["Simbole","❤️","🏧|atm sign~🚮|litter in bin sign~🚰|potable water~♿|wheelchair symbol~🚹|men's room~🚺|women's room~🚻|restroom~🚼|baby symbol~🚾|water closet~🛂|passport control~🛃|customs~🛄|baggage claim~🛅|left luggage~⚠️|warning~🚸|children crossing~⛔|no entry~🚫|prohibited~🚳|no bicycles~🚭|no smoking~🚯|no littering~🚱|non-potable water~🚷|no pedestrians~📵|no mobile phones~🔞|no one under eighteen~☢️|radioactive~☣️|biohazard~⬆️|up arrow~↗️|up-right arrow~➡️|right arrow~↘️|down-right arrow~⬇️|down arrow~↙️|down-left arrow~⬅️|left arrow~↖️|up-left arrow~↕️|up-down arrow~↔️|left-right arrow~↩️|right arrow curving left~↪️|left arrow curving right~⤴️|right arrow curving up~⤵️|right arrow curving down~🔃|clockwise vertical arrows~🔄|counterclockwise arrows button~🔙|back arrow~🔚|end arrow~🔛|on! arrow~🔜|soon arrow~🔝|top arrow~🛐|place of worship~⚛️|atom symbol~🕉️|om~✡️|star of david~☸️|wheel of dharma~☯️|yin yang~✝️|latin cross~☦️|orthodox cross~☪️|star and crescent~☮️|peace symbol~🕎|menorah~🔯|dotted six-pointed star~🪯|khanda~♈|aries~♉|taurus~♊|gemini~♋|cancer~♌|leo~♍|virgo~♎|libra~♏|scorpio~♐|sagittarius~♑|capricorn~♒|aquarius~♓|pisces~⛎|ophiuchus~🔀|shuffle tracks button~🔁|repeat button~🔂|repeat single button~▶️|play button~⏩|fast-forward button~⏭️|next track button~⏯️|play or pause button~◀️|reverse button~⏪|fast reverse button~⏮️|last track button~🔼|upwards button~⏫|fast up button~🔽|downwards button~⏬|fast down button~⏸️|pause button~⏹️|stop button~⏺️|record button~⏏️|eject button~🎦|cinema~🔅|dim button~🔆|bright button~📶|antenna bars~🛜|wireless~📳|vibration mode~📴|mobile phone off~♀️|female sign~♂️|male sign~⚧️|transgender symbol~✖️|multiply~➕|plus~➖|minus~➗|divide~🟰|heavy equals sign~♾️|infinity~‼️|double exclamation mark~⁉️|exclamation question mark~❓|red question mark~❔|white question mark~❕|white exclamation mark~❗|red exclamation mark~〰️|wavy dash~💱|currency exchange~💲|heavy dollar sign~⚕️|medical symbol~♻️|recycling symbol~⚜️|fleur-de-lis~🔱|trident emblem~📛|name badge~🔰|japanese symbol for beginner~⭕|hollow red circle~✅|check mark button~☑️|check box with check~✔️|check mark~❌|cross mark~❎|cross mark button~➰|curly loop~➿|double curly loop~〽️|part alternation mark~✳️|eight-spoked asterisk~✴️|eight-pointed star~❇️|sparkle~©️|copyright~®️|registered~™️|trade mark~#️⃣|keycap #~*️⃣|keycap *~0️⃣|keycap 0~1️⃣|keycap 1~2️⃣|keycap 2~3️⃣|keycap 3~4️⃣|keycap 4~5️⃣|keycap 5~6️⃣|keycap 6~7️⃣|keycap 7~8️⃣|keycap 8~9️⃣|keycap 9~🔟|keycap 10~🔠|input latin uppercase~🔡|input latin lowercase~🔢|input numbers~🔣|input symbols~🔤|input latin letters~🅰️|a button (blood type)~🆎|ab button (blood type)~🅱️|b button (blood type)~🆑|cl button~🆒|cool button~🆓|free button~ℹ️|information~🆔|id button~Ⓜ️|circled m~🆕|new button~🆖|ng button~🅾️|o button (blood type)~🆗|ok button~🅿️|p button~🆘|sos button~🆙|up! button~🆚|vs button~🈁|japanese “here” button~🈂️|japanese “service charge” button~🈷️|japanese “monthly amount” button~🈶|japanese “not free of charge” button~🈯|japanese “reserved” button~🉐|japanese “bargain” button~🈹|japanese “discount” button~🈚|japanese “free of charge” button~🈲|japanese “prohibited” button~🉑|japanese “acceptable” button~🈸|japanese “application” button~🈴|japanese “passing grade” button~🈳|japanese “vacancy” button~㊗️|japanese “congratulations” button~㊙️|japanese “secret” button~🈺|japanese “open for business” button~🈵|japanese “no vacancy” button~🔴|red circle~🟠|orange circle~🟡|yellow circle~🟢|green circle~🔵|blue circle~🟣|purple circle~🟤|brown circle~⚫|black circle~⚪|white circle~🟥|red square~🟧|orange square~🟨|yellow square~🟩|green square~🟦|blue square~🟪|purple square~🟫|brown square~⬛|black large square~⬜|white large square~◼️|black medium square~◻️|white medium square~◾|black medium-small square~◽|white medium-small square~▪️|black small square~▫️|white small square~🔶|large orange diamond~🔷|large blue diamond~🔸|small orange diamond~🔹|small blue diamond~🔺|red triangle pointed up~🔻|red triangle pointed down~💠|diamond with a dot~🔘|radio button~🔳|white square button~🔲|black square button"],
+["Flamuj","🏳️","🏁|chequered flag~🚩|triangular flag~🎌|crossed flags~🏴|black flag~🏳️|white flag~🏳️‍🌈|rainbow flag~🏳️‍⚧️|transgender flag~🏴‍☠️|pirate flag~🇦🇨|flag ascension island~🇦🇩|flag andorra~🇦🇪|flag united arab emirates~🇦🇫|flag afghanistan~🇦🇬|flag antigua & barbuda~🇦🇮|flag anguilla~🇦🇱|flag albania~🇦🇲|flag armenia~🇦🇴|flag angola~🇦🇶|flag antarctica~🇦🇷|flag argentina~🇦🇸|flag american samoa~🇦🇹|flag austria~🇦🇺|flag australia~🇦🇼|flag aruba~🇦🇽|flag åland islands~🇦🇿|flag azerbaijan~🇧🇦|flag bosnia & herzegovina~🇧🇧|flag barbados~🇧🇩|flag bangladesh~🇧🇪|flag belgium~🇧🇫|flag burkina faso~🇧🇬|flag bulgaria~🇧🇭|flag bahrain~🇧🇮|flag burundi~🇧🇯|flag benin~🇧🇱|flag st. barthélemy~🇧🇲|flag bermuda~🇧🇳|flag brunei~🇧🇴|flag bolivia~🇧🇶|flag caribbean netherlands~🇧🇷|flag brazil~🇧🇸|flag bahamas~🇧🇹|flag bhutan~🇧🇻|flag bouvet island~🇧🇼|flag botswana~🇧🇾|flag belarus~🇧🇿|flag belize~🇨🇦|flag canada~🇨🇨|flag cocos (keeling) islands~🇨🇩|flag congo - kinshasa~🇨🇫|flag central african republic~🇨🇬|flag congo - brazzaville~🇨🇭|flag switzerland~🇨🇮|flag côte d'ivoire~🇨🇰|flag cook islands~🇨🇱|flag chile~🇨🇲|flag cameroon~🇨🇳|flag china~🇨🇴|flag colombia~🇨🇵|flag clipperton island~🇨🇷|flag costa rica~🇨🇺|flag cuba~🇨🇻|flag cape verde~🇨🇼|flag curaçao~🇨🇽|flag christmas island~🇨🇾|flag cyprus~🇨🇿|flag czechia~🇩🇪|flag germany~🇩🇬|flag diego garcia~🇩🇯|flag djibouti~🇩🇰|flag denmark~🇩🇲|flag dominica~🇩🇴|flag dominican republic~🇩🇿|flag algeria~🇪🇦|flag ceuta & melilla~🇪🇨|flag ecuador~🇪🇪|flag estonia~🇪🇬|flag egypt~🇪🇭|flag western sahara~🇪🇷|flag eritrea~🇪🇸|flag spain~🇪🇹|flag ethiopia~🇪🇺|flag european union~🇫🇮|flag finland~🇫🇯|flag fiji~🇫🇰|flag falkland islands~🇫🇲|flag micronesia~🇫🇴|flag faroe islands~🇫🇷|flag france~🇬🇦|flag gabon~🇬🇧|flag united kingdom~🇬🇩|flag grenada~🇬🇪|flag georgia~🇬🇫|flag french guiana~🇬🇬|flag guernsey~🇬🇭|flag ghana~🇬🇮|flag gibraltar~🇬🇱|flag greenland~🇬🇲|flag gambia~🇬🇳|flag guinea~🇬🇵|flag guadeloupe~🇬🇶|flag equatorial guinea~🇬🇷|flag greece~🇬🇸|flag south georgia & south sandwich islands~🇬🇹|flag guatemala~🇬🇺|flag guam~🇬🇼|flag guinea-bissau~🇬🇾|flag guyana~🇭🇰|flag hong kong sar china~🇭🇲|flag heard & mcdonald islands~🇭🇳|flag honduras~🇭🇷|flag croatia~🇭🇹|flag haiti~🇭🇺|flag hungary~🇮🇨|flag canary islands~🇮🇩|flag indonesia~🇮🇪|flag ireland~🇮🇱|flag israel~🇮🇲|flag isle of man~🇮🇳|flag india~🇮🇴|flag british indian ocean territory~🇮🇶|flag iraq~🇮🇷|flag iran~🇮🇸|flag iceland~🇮🇹|flag italy~🇯🇪|flag jersey~🇯🇲|flag jamaica~🇯🇴|flag jordan~🇯🇵|flag japan~🇰🇪|flag kenya~🇰🇬|flag kyrgyzstan~🇰🇭|flag cambodia~🇰🇮|flag kiribati~🇰🇲|flag comoros~🇰🇳|flag st. kitts & nevis~🇰🇵|flag north korea~🇰🇷|flag south korea~🇰🇼|flag kuwait~🇰🇾|flag cayman islands~🇰🇿|flag kazakhstan~🇱🇦|flag laos~🇱🇧|flag lebanon~🇱🇨|flag st. lucia~🇱🇮|flag liechtenstein~🇱🇰|flag sri lanka~🇱🇷|flag liberia~🇱🇸|flag lesotho~🇱🇹|flag lithuania~🇱🇺|flag luxembourg~🇱🇻|flag latvia~🇱🇾|flag libya~🇲🇦|flag morocco~🇲🇨|flag monaco~🇲🇩|flag moldova~🇲🇪|flag montenegro~🇲🇫|flag st. martin~🇲🇬|flag madagascar~🇲🇭|flag marshall islands~🇲🇰|flag north macedonia~🇲🇱|flag mali~🇲🇲|flag myanmar (burma)~🇲🇳|flag mongolia~🇲🇴|flag macao sar china~🇲🇵|flag northern mariana islands~🇲🇶|flag martinique~🇲🇷|flag mauritania~🇲🇸|flag montserrat~🇲🇹|flag malta~🇲🇺|flag mauritius~🇲🇻|flag maldives~🇲🇼|flag malawi~🇲🇽|flag mexico~🇲🇾|flag malaysia~🇲🇿|flag mozambique~🇳🇦|flag namibia~🇳🇨|flag new caledonia~🇳🇪|flag niger~🇳🇫|flag norfolk island~🇳🇬|flag nigeria~🇳🇮|flag nicaragua~🇳🇱|flag netherlands~🇳🇴|flag norway~🇳🇵|flag nepal~🇳🇷|flag nauru~🇳🇺|flag niue~🇳🇿|flag new zealand~🇴🇲|flag oman~🇵🇦|flag panama~🇵🇪|flag peru~🇵🇫|flag french polynesia~🇵🇬|flag papua new guinea~🇵🇭|flag philippines~🇵🇰|flag pakistan~🇵🇱|flag poland~🇵🇲|flag st. pierre & miquelon~🇵🇳|flag pitcairn islands~🇵🇷|flag puerto rico~🇵🇸|flag palestinian territories~🇵🇹|flag portugal~🇵🇼|flag palau~🇵🇾|flag paraguay~🇶🇦|flag qatar~🇷🇪|flag réunion~🇷🇴|flag romania~🇷🇸|flag serbia~🇷🇺|flag russia~🇷🇼|flag rwanda~🇸🇦|flag saudi arabia~🇸🇧|flag solomon islands~🇸🇨|flag seychelles~🇸🇩|flag sudan~🇸🇪|flag sweden~🇸🇬|flag singapore~🇸🇭|flag st. helena~🇸🇮|flag slovenia~🇸🇯|flag svalbard & jan mayen~🇸🇰|flag slovakia~🇸🇱|flag sierra leone~🇸🇲|flag san marino~🇸🇳|flag senegal~🇸🇴|flag somalia~🇸🇷|flag suriname~🇸🇸|flag south sudan~🇸🇹|flag são tomé & príncipe~🇸🇻|flag el salvador~🇸🇽|flag sint maarten~🇸🇾|flag syria~🇸🇿|flag eswatini~🇹🇦|flag tristan da cunha~🇹🇨|flag turks & caicos islands~🇹🇩|flag chad~🇹🇫|flag french southern territories~🇹🇬|flag togo~🇹🇭|flag thailand~🇹🇯|flag tajikistan~🇹🇰|flag tokelau~🇹🇱|flag timor-leste~🇹🇲|flag turkmenistan~🇹🇳|flag tunisia~🇹🇴|flag tonga~🇹🇷|flag türkiye~🇹🇹|flag trinidad & tobago~🇹🇻|flag tuvalu~🇹🇼|flag taiwan~🇹🇿|flag tanzania~🇺🇦|flag ukraine~🇺🇬|flag uganda~🇺🇲|flag u.s. outlying islands~🇺🇳|flag united nations~🇺🇸|flag united states~🇺🇾|flag uruguay~🇺🇿|flag uzbekistan~🇻🇦|flag vatican city~🇻🇨|flag st. vincent & grenadines~🇻🇪|flag venezuela~🇻🇬|flag british virgin islands~🇻🇮|flag u.s. virgin islands~🇻🇳|flag vietnam~🇻🇺|flag vanuatu~🇼🇫|flag wallis & futuna~🇼🇸|flag samoa~🇽🇰|flag kosovo~🇾🇪|flag yemen~🇾🇹|flag mayotte~🇿🇦|flag south africa~🇿🇲|flag zambia~🇿🇼|flag zimbabwe~🏴󠁧󠁢󠁥󠁮󠁧󠁿|flag england~🏴󠁧󠁢󠁳󠁣󠁴󠁿|flag scotland~🏴󠁧󠁢󠁷󠁬󠁳󠁿|flag wales"]
+];
+const KW='uje,pi uje,hidrat:💧|lexo,lexim,liber,faqe:📖|medit,joga,yoga:🧘|vrap,run:🏃|ec,ecje,hapa,shetit:🚶|bicikl,bike:🚴|not,pishin:🏊|gjum,fli,flej:😴|frut,moll:🍎|sallat,perime:🥗|qumesht:🥛|caj:🍵|kafe:☕|sheqer,embelsir,cokollat:🍬|duhan,cigar:🚭|telefon,ekran,social:📵|vitamin,ilac,hap:💊|dhemb,furc:🦷|dush:🚿|shtrat,rregullo:🛏️|ditar,shkruaj,shkrim:✍️|shenim,detyr:📝|studi,meso,mesim:📚|universitet,master,provim,lend:🎓|anglisht,gjuh,frengjisht,gjermanisht,italisht:🗣️|kod,program,python:💻|trading,tregti,treg,forex,aksion,grafik:📈|para,kursim,buxhet,shpenzim:💰|qellim,objektiv:🎯|kitar,piano:🎸|vizat,piktur:🎨|muzik,podcast,degjo:🎧|pastr,shtepi:🧹|bim,lule,kopsht:🌱|natyr,mal:🌳|mengjes,diell:☀️|nate,mbremje:🌙|falenderim,mirenjohje,lutje:🙏|buzeqesh,lumtur:😊|familj,dashuri:❤️|telefono,thirr,prind:📞|qen,mace,kafsh:🐕|palestr,stervit,peshe,fitnes,gym:💪|frymemarrje,frym:🌬️|gatim,gatuaj:🍳|lajm,gazet:📰|email,mesazh:📧|pune,projekt:💼|takim,kalendar,planifik:📅|alarm,zgjohu,ngrihu:⏰|futboll:⚽|basketboll:🏀|tenis:🎾|shah:♟️|lojer:🎮|fotograf:📷|film:🎬|udhetim:✈️|makin:🚗'.split('|').map(x=>{const i=x.lastIndexOf(':');return [x.slice(0,i).split(','),x.slice(i+1)]});
+const TOD=[['morning','Mëngjes'],['afternoon','Pasdite'],['evening','Mbrëmje'],['any','Gjatë ditës']];
+const MOODS=[['😣','Keq'],['😕','Jo mirë'],['😐','Normal'],['🙂','Mirë'],['😄','Shkëlqyer']];
+const MCOL=['#6b7a8f','#4f5bd5','#13a89e','#3daa5c','#f5b700'];
+const LVL=['Fillestar','Kureshtar','Këmbëngulës','I qëndrueshëm','I disiplinuar','Ritmik','Mjeshtër','Udhërrëfyes','Legjendë'];
+const TIPS=[
+ 'Mos e humb dy herë rresht. Një ditë e humbur është rastësi, dy me radhë janë fillimi i një shprehie tjetër.',
+ 'Bëje aq të lehtë sa të mos mund të thuash jo. Dy minuta mjaftojnë për të filluar.',
+ 'Lidhe shprehinë e re me një që e bën tashmë: pas kafes së mëngjesit, dhjetë faqe libër.',
+ 'Mbaje në sy: libri mbi jastëk, shishja e ujit mbi tavolinë, atletet pranë derës.',
+ 'Numëro progresin, jo perfeksionin. Tetë ditë nga dhjetë është fitore.',
+ 'Kur të mungon motivimi, bëj versionin minimal. Vazhdimësia vlen më shumë se intensiteti.',
+ 'Mendo për identitetin: jo "dua të lexoj", por "jam lexues". Çdo shënim është një votë për të.',
+ 'Çdo të diel shiko statistikat e javës: çfarë funksionoi dhe çfarë duhet lehtësuar.',
+ 'Përdor "Kalo ditën" kur je i sëmurë ose në udhëtim. Pushimi i planifikuar nuk e prish zinxhirin.',
+ 'Fillo me pak shprehi. Tre që i mban janë më mirë se dhjetë që i braktis.'
+];
+const TPL=[
+ {name:'Pi ujë',emoji:'💧',color:'#2f8fe6',type:'count',target:8,unit:'gota',tod:'any'},
+ {name:'Lexim',emoji:'📖',color:'#9b4dca',type:'timer',target:20,tod:'evening'},
+ {name:'Meditim',emoji:'🧘',color:'#13a89e',type:'timer',target:10,tod:'morning'},
+ {name:'Stërvitje',emoji:'💪',color:'#ef4e2b',type:'check',freq:{kind:'weekly',times:3},tod:'any'},
+ {name:'10 mijë hapa',emoji:'🚶',color:'#3daa5c',type:'count',target:10000,unit:'hapa',step:1000,tod:'any'},
+ {name:'Gjumë para 23:00',emoji:'😴',color:'#4f5bd5',type:'check',tod:'evening'},
+ {name:'Pa sheqer',emoji:'🍬',color:'#e8508a',type:'check',tod:'any'},
+ {name:'Mëso anglisht',emoji:'🗣️',color:'#ff8a1f',type:'timer',target:15,tod:'any'},
+ {name:'Ditari i tregtimit',emoji:'📈',color:'#f5b700',type:'check',freq:{kind:'days',days:[1,2,3,4,5]},tod:'afternoon'},
+ {name:'Studim',emoji:'🎓',color:'#4f5bd5',type:'timer',target:45,tod:'afternoon'},
+ {name:'Ditar',emoji:'✍️',color:'#6b7a8f',type:'check',tod:'evening'},
+ {name:'Pa telefon në shtrat',emoji:'📵',color:'#6b7a8f',type:'check',tod:'evening'}
+];
+const ACH=[
+ {id:'first',e:'🌱',t:'Hapi i parë',d:'Shëno shprehinë e parë',k:'total',g:1,c:'#3daa5c'},
+ {id:'s3',e:'🔥',t:'Ndezja',d:'Seri 3 ditore',k:'best',g:3,c:'#ff8a1f'},
+ {id:'s7',e:'⚡',t:'Java e plotë',d:'Seri 7 ditore',k:'best',g:7,c:'#f5b700'},
+ {id:'s21',e:'🧱',t:'Themeli',d:'Seri 21 ditore',k:'best',g:21,c:'#ef4e2b'},
+ {id:'s30',e:'🏅',t:'Një muaj',d:'Seri 30 ditore',k:'best',g:30,c:'#e8508a'},
+ {id:'s66',e:'🧠',t:'Automatik',d:'Seri 66 ditore',k:'best',g:66,c:'#9b4dca'},
+ {id:'s100',e:'💯',t:'Qindëshja',d:'Seri 100 ditore',k:'best',g:100,c:'#4f5bd5'},
+ {id:'p1',e:'⭐',t:'Ditë perfekte',d:'Kryej gjithçka në një ditë',k:'perfect',g:1,c:'#f5b700'},
+ {id:'p7',e:'🌟',t:'Shtatë yje',d:'7 ditë perfekte gjithsej',k:'perfect',g:7,c:'#ff8a1f'},
+ {id:'pw',e:'🗓️',t:'Javë perfekte',d:'7 ditë perfekte rresht',k:'pBest',g:7,c:'#13a89e'},
+ {id:'p30',e:'👑',t:'Mbreti i ritmit',d:'30 ditë perfekte gjithsej',k:'perfect',g:30,c:'#f5b700'},
+ {id:'t50',e:'🎯',t:'Pesëdhjetë',d:'50 shënime të kryera',k:'total',g:50,c:'#2f8fe6'},
+ {id:'t250',e:'🚀',t:'Në orbitë',d:'250 shënime të kryera',k:'total',g:250,c:'#4f5bd5'},
+ {id:'t1000',e:'🏔️',t:'Maja',d:'1000 shënime të kryera',k:'total',g:1000,c:'#6b7a8f'},
+ {id:'h3',e:'🧩',t:'Koleksionist',d:'3 shprehi aktive',k:'active',g:3,c:'#13a89e'},
+ {id:'m7',e:'🌈',t:'Njih veten',d:'Shëno humorin 7 ditë',k:'moods',g:7,c:'#e8508a'},
+ {id:'n10',e:'✍️',t:'Shkrues ditari',d:'10 shënime me tekst',k:'notes',g:10,c:'#9b4dca'},
+ {id:'lv5',e:'🎖️',t:'Niveli 5',d:'Arri nivelin 5',k:'lvl',g:5,c:'#ef4e2b'}
+];
+
+const P={
+ set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ chevL:'<path d="M15 18l-6-6 6-6"/>',
+ chevR:'<path d="M9 6l6 6-6 6"/>',
+ play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+ pause:'<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.2"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+ arch:'<path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+ cal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+ lock:'<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/>',
+ down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+ up:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+ copy:'<path d="M9 9h11v11H9z"/><path d="M5 15H4V4h11v1"/>',
+ paste:'<path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>',
+ skip:'<path d="M5 6l8 6-8 6zM17 6v12"/>',
+ undo:'<path d="M9 14l-5-5 5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+ back:'<path d="M20 12H5M11 6l-6 6 6 6"/>',
+ aUp:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+ aDn:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+ chart:'<path d="M5 20V12M12 20V5M19 20v-6"/>',
+ trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+ moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+ vib:'<path d="M8 4h8v16H8zM4 8v8M20 8v8"/>',
+ snd:'<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+ star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'
+};
+const ic=(n,c)=>'<svg'+(c?' class="'+c+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>';
+const FLAME='<svg class="flm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.2c.5 3.3 3.6 5 4.9 8.3 1.6 4.2-1.2 9.3-5.6 9.3-3.9 0-6.4-3-6.4-6.4 0-2.3 1.1-4 2.5-5.3.2 1.9 1 3 2.2 3.4-.3-3.5.5-6.6 2.4-9.3z"/></svg>';
+
+/* ---------- ruajtja ---------- */
+const KEY='ritmi.v1';
+let store=null;
+try{const ls=window.localStorage;ls.setItem('__ritmi','1');ls.removeItem('__ritmi');store=ls}catch(e){store=null}
+const DEF={name:'',theme:'auto',accent:'#ef4e2b',weekStart:1,vibrate:true,sound:true,confetti:true,notify:false,pin:null};
+const fresh=()=>({v:1,habits:[],logs:{},moods:{},settings:Object.assign({},DEF),unlocked:{},demo:false,timer:null,recent:[]});
+const okCol=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#ef4e2b';
+const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:today();
+const isD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d);
+function normH(h,i){
+ const f=h.freq||{};
+ return {id:String(h.id),name:String(h.name||'').slice(0,60),emoji:String(h.emoji||'✅').slice(0,12),color:okCol(h.color),
+  type:['check','count','timer'].includes(h.type)?h.type:'check',target:Math.max(1,+h.target||1),unit:String(h.unit||'').slice(0,16),step:Math.max(1,+h.step||1),
+  freq:{kind:['daily','days','weekly'].includes(f.kind)?f.kind:'daily',days:Array.isArray(f.days)&&f.days.length?f.days.map(Number).filter(x=>x>=0&&x<7):[1,2,3,4,5],times:clamp(Math.round(+f.times||3),1,7)},
+  tod:TOD.some(t=>t[0]===h.tod)?h.tod:'any',reminder:/^\d{2}:\d{2}$/.test(h.reminder||'')?h.reminder:'',why:String(h.why||'').slice(0,240),
+  createdAt:okDate(h.createdAt),archived:!!h.archived,order:Number.isFinite(+h.order)?+h.order:(i||0)};
+}
+function clean(o){
+ const s=fresh();
+ if(!o||typeof o!=='object') return s;
+ const st=o.settings||{};
+ s.settings={name:String(st.name||'').slice(0,30),theme:['auto','light','dark'].includes(st.theme)?st.theme:'auto',accent:okCol(st.accent),weekStart:st.weekStart===0?0:1,
+  vibrate:st.vibrate!==false,sound:st.sound!==false,confetti:st.confetti!==false,notify:!!st.notify,pin:typeof st.pin==='string'?st.pin:null};
+ s.habits=Array.isArray(o.habits)?o.habits.filter(h=>h&&h.id!=null&&h.name).map(normH):[];
+ if(o.logs&&typeof o.logs==='object') for(const id in o.logs){
+  const L=o.logs[id];if(!L||typeof L!=='object') continue;const n={};
+  for(const d in L){if(!isD(d)) continue;const e=L[d]||{};const x={v:Math.max(0,+e.v||0)};if(e.s) x.s=1;if(e.n) x.n=String(e.n).slice(0,500);n[d]=x}
+  s.logs[id]=n;
+ }
+ if(o.moods&&typeof o.moods==='object') for(const d in o.moods){const v=Math.round(+o.moods[d]);if(isD(d)&&v>=1&&v<=5) s.moods[d]=v}
+ if(o.unlocked&&typeof o.unlocked==='object') for(const k in o.unlocked) if(isD(o.unlocked[k])) s.unlocked[k]=o.unlocked[k];
+ s.demo=!!o.demo;
+ if(Array.isArray(o.recent)) s.recent=o.recent.filter(x=>typeof x==='string'&&x.length<=16).slice(0,24);
+ if(o.timer&&o.timer.hid&&isD(o.timer.d)) s.timer={hid:String(o.timer.hid),d:o.timer.d,start:+o.timer.start||null,acc:Math.max(0,+o.timer.acc||0)};
+ return s;
+}
+let S=fresh();
+let warned=false;
+function save(){
+ if(!store) return;
+ try{store.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Ruajtja dështoi: memoria e shfletuesit është plot.')}}
+}
+
+/* ---------- logjika e shprehive ---------- */
+let M={};
+const memo=(k,f)=>(k in M)?M[k]:(M[k]=f());
+const tgt=h=>h.type==='check'?1:Math.max(1,+h.target||1);
+const lg=(h,d)=>(S.logs[h.id]||{})[d];
+const val=(h,d)=>{const l=lg(h,d);return l?(+l.v||0):0};
+const done=(h,d)=>val(h,d)>=tgt(h);
+const skipped=(h,d)=>{const l=lg(h,d);return !!(l&&l.s)&&!done(h,d)};
+const frac=(h,d)=>Math.min(1,val(h,d)/tgt(h));
+const active=()=>S.habits.filter(h=>!h.archived).sort((a,b)=>a.order-b.order);
+const maxOrder=()=>S.habits.reduce((m,h)=>Math.max(m,h.order),-1);
+const wstart=s=>{const d=pd(s);d.setDate(d.getDate()-((d.getDay()-S.settings.weekStart+7)%7));return ds(d)};
+const ordWeek=()=>[0,1,2,3,4,5,6].map(i=>(S.settings.weekStart+i)%7);
+function scheduled(h,d){if(d<h.createdAt) return false;if(h.freq.kind==='days') return h.freq.days.includes(dow(d));return true}
+function weekCount(h,d,excl){const w=wstart(d);let c=0;for(let i=0;i<7;i++){const x=add(w,i);if(x!==excl&&done(h,x)) c++}return c}
+function dueRing(h,d){if(!scheduled(h,d)) return false;if(h.freq.kind==='weekly') return done(h,d)||weekCount(h,d,d)<h.freq.times;return true}
+function curStreak(h){return memo('cs'+h.id,()=>{
+ const t=today();let s=0;
+ if(h.freq.kind==='weekly'){let w=wstart(t);for(let i=0;i<520;i++){if(add(w,6)<h.createdAt) break;if(weekCount(h,w,null)>=h.freq.times) s++;else if(i>0) break;w=add(w,-7)}return s}
+ let d=t;for(let i=0;i<5000;i++){if(d<h.createdAt) break;if(scheduled(h,d)){if(done(h,d)) s++;else if(!skipped(h,d)&&d!==t) break}d=add(d,-1)}
+ return s;
+})}
+function bestStreak(h){return memo('bs'+h.id,()=>{
+ const t=today();let run=0,best=0;
+ if(h.freq.kind==='weekly'){let w=wstart(h.createdAt);while(w<=t){if(weekCount(h,w,null)>=h.freq.times){run++;best=Math.max(best,run)}else if(add(w,6)<t) run=0;w=add(w,7)}return best}
+ for(let d=h.createdAt;d<=t;d=add(d,1)){if(!scheduled(h,d)) continue;if(done(h,d)){run++;best=Math.max(best,run)}else if(!skipped(h,d)&&d!==t) run=0}
+ return best;
+})}
+function rate(h,from,to){
+ const t=today();if(to>t) to=t;if(from<h.createdAt) from=h.createdAt;let dn=0,n=0;
+ if(from>to) return {dn,n};
+ if(h.freq.kind==='weekly'){const cw=wstart(t);for(let w=wstart(from);w<=to;w=add(w,7)){if(weekCount(h,w,null)>=h.freq.times){dn++;n++}else if(w!==cw) n++}return {dn,n}}
+ for(let d=from;d<=to;d=add(d,1)){if(!scheduled(h,d)) continue;if(done(h,d)){dn++;n++}else if(!skipped(h,d)&&d!==t) n++}
+ return {dn,n};
+}
+function dayScore(d){return memo('d'+d,()=>{
+ const hs=active().filter(h=>dueRing(h,d)&&!skipped(h,d));
+ if(!hs.length) return null;
+ let s=0,c=0;hs.forEach(h=>{s+=frac(h,d);if(done(h,d)) c++});
+ return {v:s/hs.length,n:hs.length,done:c};
+})}
+const perfect=d=>{const s=dayScore(d);return !!s&&s.done===s.n};
+function level(xp){let n=1;while(xp>=50*n*(n+1)) n++;return {n,lo:50*(n-1)*n,hi:50*n*(n+1),name:LVL[Math.min(n-1,LVL.length-1)]}}
+function gstats(){return memo('gs',()=>{
+ let total=0,notes=0;
+ S.habits.forEach(h=>{const L=S.logs[h.id]||{};for(const d in L){if((+L[d].v||0)>=tgt(h)) total++;if(L[d].n) notes++}});
+ const act=active(),t=today();
+ const start=act.reduce((m,h)=>h.createdAt<m?h.createdAt:m,t);
+ let perfectN=0,run=0,pBest=0;
+ for(let d=start;d<=t;d=add(d,1)){const sc=dayScore(d);if(!sc) continue;if(sc.done===sc.n){perfectN++;run++;pBest=Math.max(pBest,run)}else if(d!==t) run=0}
+ let pCur=0;
+ for(let d=t;d>=start;d=add(d,-1)){const sc=dayScore(d);if(!sc) continue;if(sc.done===sc.n) pCur++;else if(d===t) continue;else break}
+ const best=S.habits.reduce((m,h)=>Math.max(m,bestStreak(h)),0);
+ const xp=total*10+perfectN*20;
+ return {total,notes,perfect:perfectN,pBest,pCur,best,moods:Object.keys(S.moods).length,active:act.length,xp,lvl:level(xp).n};
+})}
+function setVal(h,d,v){
+ const L=S.logs[h.id]||(S.logs[h.id]={});const o=L[d]||{};
+ o.v=Math.max(0,Math.round(v*100)/100);delete o.s;
+ if(!o.v&&!o.n) delete L[d];else L[d]=o;
+ if(d<h.createdAt) h.createdAt=d;
+}
+function checkAch(silent){
+ const st=gstats();let n=0;
+ ACH.forEach(a=>{if(!S.unlocked[a.id]&&st[a.k]>=a.g){S.unlocked[a.id]=today();n++;if(!silent) setTimeout(()=>toast('Arritje e re: '+a.e+' '+a.t),450)}});
+ if(n) save();
+}
+
+/* ---------- të dhëna shembull ---------- */
+function seedDemo(){
+ const t=today(),start=add(t,-48);
+ const H=[
+  {name:'Pi ujë',emoji:'💧',color:'#2f8fe6',type:'count',target:8,unit:'gota',tod:'any',p:.8},
+  {name:'Meditim',emoji:'🧘',color:'#13a89e',type:'timer',target:10,tod:'morning',p:.7},
+  {name:'Vrap',emoji:'🏃',color:'#ef4e2b',type:'check',freq:{kind:'days',days:[1,3,5]},tod:'morning',p:.78,reminder:'07:00'},
+  {name:'Ditari i tregtimit',emoji:'📈',color:'#f5b700',type:'check',freq:{kind:'days',days:[1,2,3,4,5]},tod:'afternoon',p:.84},
+  {name:'Lexim',emoji:'📖',color:'#9b4dca',type:'timer',target:20,tod:'evening',p:.74,why:'Një libër në muaj, njëzet minuta para gjumit.'},
+  {name:'Palestër',emoji:'💪',color:'#3daa5c',type:'check',freq:{kind:'weekly',times:3},tod:'any',p:.47},
+  {name:'Pa telefon në shtrat',emoji:'📵',color:'#6b7a8f',type:'check',tod:'evening',p:.62}
+ ];
+ let seed=20261209;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ H.forEach((x,i)=>{
+  const h=normH(Object.assign({},x,{id:'demo'+i,createdAt:start,order:i}),i);S.habits.push(h);const L={};
+  for(let d=start;d<t;d=add(d,1)){
+   if(!scheduled(h,d)) continue;
+   const p=Math.min(.97,x.p*(.82+.32*diff(start,d)/48)),r=rnd();
+   if(h.freq.kind==='weekly'){if(r<p) L[d]={v:1};continue}
+   if(r<p) L[d]={v:h.type==='check'?1:h.type==='count'?h.target+(rnd()<.3?1:0):h.target+Math.round(rnd()*8)};
+   else if(r<p+.05) L[d]={v:0,s:1};
+   else if(h.type!=='check'&&r<p+.2) L[d]={v:Math.max(1,Math.round(h.target*(.3+rnd()*.5)))};
+  }
+  S.logs[h.id]=L;
+ });
+ S.logs.demo0[t]={v:5};S.logs.demo1[t]={v:10};
+ if(scheduled(S.habits[2],t)) S.logs.demo2[t]={v:1};
+ const note=(id,back,n)=>{const d=add(t,-back);const L=S.logs[id];L[d]=Object.assign(L[d]||{v:0},{n})};
+ note('demo4',2,'Mbarova kapitullin e shtatë. Libri po bëhet gjithnjë e më i mirë.');
+ note('demo4',9,'Lexova në ballkon, pa telefon pranë. Njëzet minuta fluturuan.');
+ note('demo1',4,'Frymëmarrje 4-7-8. Gjumi ishte shumë më i qetë.');
+ note('demo0',6,'Shishja mbi tavolinë ndihmon shumë.');
+ M={};
+ for(let d=add(t,-34);d<t;d=add(d,1)){if(rnd()<.86){const sc=dayScore(d);S.moods[d]=clamp(Math.round(1.5+3.3*(sc?sc.v:.6)+(rnd()-.5)*1.4),1,5)}}
+ S.demo=true;M={};
+}
+
+/* ---------- vizatime ---------- */
+function ring(items,size,sw){
+ const r=(size-sw)/2,C=2*Math.PI*r,n=items.length,gap=n>1?Math.min(6,C/n*.25):0,seg=n?C/n-gap:C,c=size/2;
+ let s='<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" aria-hidden="true"><g transform="rotate(-90 '+c+' '+c+')" fill="none" stroke-width="'+sw+'">';
+ if(!n) s+='<circle cx="'+c+'" cy="'+c+'" r="'+r+'" style="stroke:currentColor;opacity:.18"/>';
+ items.forEach((it,i)=>{
+  const off=(-(i*(seg+gap))).toFixed(2);
+  s+='<circle cx="'+c+'" cy="'+c+'" r="'+r+'" style="stroke:'+it.c+';opacity:.26" stroke-dasharray="'+seg.toFixed(2)+' '+(C-seg).toFixed(2)+'" stroke-dashoffset="'+off+'"/>';
+  if(it.f>0){const L=seg*it.f;s+='<circle class="sg" cx="'+c+'" cy="'+c+'" r="'+r+'" style="stroke:'+it.c+'" stroke-dasharray="'+L.toFixed(2)+' '+(C-L).toFixed(2)+'" stroke-dashoffset="'+off+'"/>'}
+ });
+ return s+'</g></svg>';
+}
+function mini(sc){
+ if(sc&&sc.done===sc.n) return '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" style="fill:var(--acc)"/><path d="M8 13.5l3.3 3.2L18 10" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const f=sc?sc.v:0,r=10,C=2*Math.PI*r;
+ return '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="'+r+'" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="3"/>'+(f>0?'<circle cx="13" cy="13" r="'+r+'" fill="none" style="stroke:var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+(C*f).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 13 13)"/>':'')+'</svg>';
+}
+function heat(fn,weeks,color){
+ const t=today(),start=add(wstart(t),-(weeks-1)*7);let cells='',months='',lastM=-1;
+ for(let w=0;w<weeks;w++){
+  const ws=add(start,w*7),m=pd(add(ws,6)).getMonth();
+  months+='<span>'+(m!==lastM&&w<weeks-1?cap(MON[m].slice(0,3)):'')+'</span>';lastM=m;
+  for(let i=0;i<7;i++){
+   const d=add(ws,i);if(d>t){cells+='<i class="x"></i>';continue}
+   const v=fn(d);const l=v==null?'':v>=1?'l4':v>=.66?'l3':v>=.33?'l2':v>0?'l1':'l0';
+   cells+='<i class="'+l+'" title="'+d+'"></i>';
+  }
+ }
+ const wl=ordWeek().map((d,i)=>'<span>'+(i%2===0?DS[d]:'')+'</span>').join('');
+ return '<div class="hmw" style="--c:'+color+'"><span></span><div class="hmm">'+months+'</div><div class="hmd">'+wl+'</div><div class="hm">'+cells+'</div></div><div class="hml" style="--c:'+color+'">Më pak <i style="background:var(--sf2)"></i><i style="background:color-mix(in srgb,var(--c) 30%,var(--sf2))"></i><i style="background:color-mix(in srgb,var(--c) 55%,var(--sf2))"></i><i style="background:color-mix(in srgb,var(--c) 78%,var(--sf2))"></i><i style="background:var(--c)"></i> Më shumë</div>';
+}
+const fmtLong=d=>{const x=pd(d);return DL[x.getDay()]+', '+x.getDate()+' '+MON[x.getMonth()]+(x.getFullYear()!==new Date().getFullYear()?' '+x.getFullYear():'')};
+const shortD=d=>{const x=pd(d);return x.getDate()+' '+MON[x.getMonth()].slice(0,3)};
+const weekLabel=w=>{const a=pd(w),b=pd(add(w,6));return a.getMonth()===b.getMonth()?a.getDate()+' – '+b.getDate()+' '+MON[b.getMonth()]:a.getDate()+' '+MON[a.getMonth()].slice(0,3)+' – '+b.getDate()+' '+MON[b.getMonth()].slice(0,3)};
+const mmss=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600);return (h?h+':'+pad(Math.floor(s/60)%60):pad(Math.floor(s/60)))+':'+pad(s%60)};
+function freqText(h){
+ const f=h.freq;if(f.kind==='daily') return 'Çdo ditë';if(f.kind==='weekly') return f.times+' herë në javë';
+ const k=f.days.slice().sort().join('');if(k==='12345') return 'Ditët e punës';if(k==='06') return 'Fundjavë';if(f.days.length===7) return 'Çdo ditë';
+ return ordWeek().filter(d=>f.days.includes(d)).map(d=>DS[d]).join(', ');
+}
+const typeText=h=>h.type==='check'?'po ose jo':h.type==='count'?fmtN(h.target)+' '+esc(h.unit||'herë'):h.target+' min';
+const tplText=t=>{const f=t.freq?(t.freq.kind==='weekly'?t.freq.times+' herë në javë':'Ditët e punës'):'Çdo ditë';return f+(t.type==='count'?', '+fmtN(t.target)+' '+t.unit:t.type==='timer'?', '+t.target+' min':'')};
+const tplGrid=()=>TPL.map((t,i)=>'<button class="tg" data-act="tpl" data-i="'+i+'" style="--c:'+t.color+'"><span class="hb-ic">'+t.emoji+'</span><span><b>'+t.name+'</b><small>'+tplText(t)+'</small></span></button>').join('');
+const topRow=l=>'<div class="top"><div class="hi">'+l+'</div><button class="ib" data-act="settings" aria-label="Cilësimet">'+ic('set')+'</button></div>';
+
+/* ---------- pamjet ---------- */
+let TAB='sot',SEL=today(),WK=null,STR=30,REORDER=false,JUST=null;
+function card(h,d){
+ const v=val(h,d),T=tgt(h),dn=done(h,d),sk=skipped(h,d),wk=h.freq.kind==='weekly';
+ const met=wk&&!dn&&weekCount(h,d,d)>=h.freq.times,s=curStreak(h),run=!!(S.timer&&S.timer.hid===h.id&&S.timer.d===d&&S.timer.start);
+ const sub=['<span class="fl">'+FLAME+s+' '+(wk?'javë':'ditë')+'</span>'];
+ if(sk) sub.push('<span>Kaluar</span>');
+ else if(h.type==='count') sub.push('<span>'+fmtN(v)+'/'+fmtN(T)+' '+esc(h.unit)+'</span>');
+ else if(h.type==='timer') sub.push('<span>'+fmtN(v)+'/'+T+' min</span>');
+ if(wk) sub.push('<span>'+(met?'Objektivi javor u arrit':weekCount(h,d,null)+'/'+h.freq.times+' këtë javë')+'</span>');
+ if(h.reminder&&!dn&&!sk&&d===today()) sub.push('<span class="bl">'+ic('bell')+h.reminder+'</span>');
+ let ch='',prev=false;
+ for(let i=6;i>=0;i--){
+  const x=add(d,-i);let c;
+  if(x<h.createdAt||(!wk&&!scheduled(h,x))) c='na';else if(done(h,x)) c='on';else if(skipped(h,x)) c='sk';else if(x<today()) c='off';else c='nw';
+  ch+='<i class="'+c+(c==='on'&&prev?' j':'')+'"></i>';prev=c==='on';
+ }
+ let act;
+ if(dn) act='<span class="chk">'+ic('check')+'</span>';
+ else if(h.type==='check') act='<span class="chk"></span>';
+ else{const f=Math.min(1,v/T),r=19,C=2*Math.PI*r;
+  act='<svg class="pr" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="'+r+'" fill="none" stroke-width="3.5" style="stroke:var(--c);opacity:.25"/><circle cx="22" cy="22" r="'+r+'" fill="none" stroke-width="3.5" stroke-linecap="round" style="stroke:var(--c)" stroke-dasharray="'+(C*f).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 22 22)"/></svg><span class="ai">'+ic(h.type==='timer'?(run?'pause':'play'):'plus')+'</span>'}
+ const lab=(dn?'Anulo ':h.type==='count'?'Shto te ':h.type==='timer'?'Kronometri për ':'Shëno ')+h.name;
+ return '<div class="hb'+(dn?' done':'')+(sk?' skip':'')+(met?' met':'')+(run?' run':'')+(JUST===h.id?' jt':'')+'" style="--c:'+h.color+'" data-id="'+esc(h.id)+'">'
+  +'<button class="hb-main" data-act="detail" data-id="'+esc(h.id)+'"><span class="hb-ic">'+esc(h.emoji)+'</span><span class="hb-tx"><span class="hb-nm">'+esc(h.name)+'</span><span class="hb-sub">'+sub.join('')+'</span><span class="chain" aria-hidden="true">'+ch+'</span></span></button>'
+  +'<button class="hb-act" data-act="tap" data-id="'+esc(h.id)+'" aria-label="'+esc(lab)+'">'+act+'</button></div>';
+}
+function emptyHTML(){
+ return '<div class="empty"><div class="em-art">'+ring([{c:'#ef4e2b',f:1},{c:'#f5b700',f:.7},{c:'#3daa5c',f:.35},{c:'#2f8fe6',f:0}],96,11)+'</div><h3>Fillo me një shprehi të vogël</h3><p class="mut">Zgjidh një ide më poshtë ose krijo tënden. Dy minuta në ditë mjaftojnë për të nisur zinxhirin.</p><button class="btn pri" data-act="add">'+ic('plus')+' Shto shprehinë e parë</button></div>';
+}
+function vToday(){
+ const t=today(),d=SEL,isT=d===t,x=pd(d);
+ const due=active().filter(h=>dueRing(h,d)&&!skipped(h,d));
+ const items=due.map(h=>({c:h.color,f:frac(h,d)}));
+ const dn=due.filter(h=>done(h,d)).length;
+ const pct=due.length?Math.round(items.reduce((a,i)=>a+i.f,0)/due.length*100):0;
+ const st=gstats(),hr=new Date().getHours();
+ const greet=hr<5?'Natën e mirë':hr<12?'Mirëmëngjes':hr<18?'Mirëdita':'Mirëmbrëma';
+ let days='';
+ for(let i=0;i<7;i++){const y=add(WK,i),sc=y>t?null:dayScore(y);
+  days+='<button class="day'+(y===d?' sel':'')+(y===t?' tdy':'')+(y>t?' fut':'')+'" data-act="sel" data-d="'+y+'"'+(y>t?' disabled':'')+' aria-label="'+fmtLong(y)+'"><span class="dl">'+DS[dow(y)]+'</span><span class="dn">'+pd(y).getDate()+'</span>'+mini(sc)+'</button>'}
+ const band=topRow(isT?greet+(S.settings.name?', '+esc(S.settings.name):''):'Po shikon një ditë të kaluar')
+  +'<h1 class="ttl">'+DL[x.getDay()]+', '+x.getDate()+' '+MON[x.getMonth()]+'</h1>'
+  +'<div class="hero"><div class="ringw">'+ring(items,136,14)+'<div class="ctr"><b class="num">'+dn+'/'+due.length+'</b><small>'+(!due.length?'ditë e lirë':dn===due.length?'perfekt':'të kryera')+'</small></div></div>'
+  +'<div class="hstat"><div><span class="k num">'+pct+'%</span><span>e ditës</span></div><div>'+FLAME+'<span class="k num">'+st.pCur+'</span><span>ditë perfekte rresht</span></div><div>'+ic('trophy','tr')+'<span class="k num">'+st.lvl+'</span><span>niveli</span></div></div></div>'
+  +'<div class="wk"><div class="wkh"><button data-act="wk" data-n="-7" aria-label="Java e kaluar">'+ic('chevL')+'</button><span>'+(WK===wstart(t)?'Kjo javë':weekLabel(WK))+'</span><button data-act="wk" data-n="7"'+(add(WK,7)>t?' disabled':'')+' aria-label="Java tjetër">'+ic('chevR')+'</button></div><div class="days">'+days+'</div></div>';
+ let m='<div class="wrap">';
+ if(S.demo) m+='<div class="demo"><span><b>Të dhëna shembull.</b> Provo gjithçka lirisht, pastaj fillo me tëndet.</span><div class="row"><button class="btn ink sm" data-act="demo-clear">Fillo nga zero</button><button class="btn sm" data-act="demo-keep">Mbaj vetëm shprehitë</button></div></div>';
+ if(!isT) m+='<button class="btn w back" data-act="sel" data-d="'+t+'">'+ic('back')+' Kthehu te sot</button>';
+ const hs=active();
+ if(!hs.length) m+=emptyHTML()+'<div class="sec"><h3>Ide për fillim</h3></div><div class="tgrid">'+tplGrid()+'</div>';
+ else{
+  const list=hs.filter(h=>scheduled(h,d));
+  if(!list.length) m+='<div class="empty"><h3>Asnjë shprehi në plan</h3><p class="mut">Për këtë ditë nuk ke asgjë të planifikuar. Pushim i merituar.</p></div>';
+  let first=true;
+  TOD.forEach(([k,l])=>{const g=list.filter(h=>h.tod===k);if(!g.length) return;
+   m+='<div class="sec'+(first?' s1':'')+'"><h3>'+l+'</h3><span>'+g.filter(h=>done(h,d)).length+'/'+g.length+'</span></div>'+g.map(h=>card(h,d)).join('');first=false});
+  m+='<button class="addrow" data-act="add">'+ic('plus')+' Shto shprehi të re</button>';
+  if(list.length) m+='<p class="hint2">Prek rrethin për ta shënuar. Mbaje të shtypur kartën për më shumë veprime, edhe për ta fshirë.</p>';
+  m+='<div class="mood"><span>'+(isT?'Si ndihesh sot?':'Si u ndjeve?')+'</span><div class="fs">'+MOODS.map((o,i)=>'<button class="'+(S.moods[d]===i+1?'on':'')+'" data-act="mood" data-v="'+(i+1)+'" aria-label="'+o[1]+'" title="'+o[1]+'">'+o[0]+'</button>').join('')+'</div></div>';
+ }
+ m+='<div class="tip"><b>Këshilla e ditës</b>'+TIPS[Math.abs(diff('2026-01-01',d))%TIPS.length]+'</div></div>';
+ return [band,m];
+}
+function vStats(){
+ const t=today(),N=STR,from=add(t,-(N-1)),pf=add(from,-N),pt=add(from,-1),hs=active();
+ const agg=(a,b)=>{let dn=0,n=0;hs.forEach(h=>{const r=rate(h,a,b);dn+=r.dn;n+=r.n});return n?dn/n:null};
+ const cur=agg(from,t),prev=agg(pf,pt),dl=cur!=null&&prev!=null?Math.round((cur-prev)*100):null;
+ const days=[];let perf=0,comp=0;
+ for(let d=from;d<=t;d=add(d,1)){const sc=dayScore(d);days.push([d,sc]);if(sc&&sc.done===sc.n) perf++;hs.forEach(h=>{if(done(h,d)) comp++})}
+ const st=gstats();let top=null;hs.forEach(h=>{const s=curStreak(h);if(!top||s>top.s) top={h,s}});
+ const band=topRow('Statistika')
+  +'<div class="sbig"><b>'+(cur==null?'–':Math.round(cur*100)+'%')+'</b><span>'+(cur==null?'Shto shprehi dhe shëno disa ditë për të parë statistikat.':'e shprehive të kryera në '+N+' ditët e fundit')+'</span></div>'
+  +(dl!=null?'<div class="dlt '+(dl>=0?'up':'dn')+'">'+(dl>=0?'+':'−')+Math.abs(dl)+' pikë nga '+N+' ditët e mëparshme</div>':'')
+  +'<div class="seg dk">'+[7,30,90].map(n=>'<button class="'+(N===n?'on':'')+'" data-act="range" data-n="'+n+'">'+n+' ditë</button>').join('')+'</div>';
+ let m='<div class="wrap"><div class="kpis">'
+  +'<div class="kpi"><b>'+perf+'</b><span>ditë perfekte në '+N+' ditë</span></div>'
+  +'<div class="kpi"><b>'+fmtN(comp)+'</b><span>shënime të kryera</span></div>'
+  +'<div class="kpi"><b>'+(top?top.s:0)+'</b><span>'+(top&&top.s?'seria më e gjatë tani: '+esc(top.h.emoji+' '+top.h.name):'seria më e gjatë tani')+'</span></div>'
+  +'<div class="kpi"><b>'+st.best+'</b><span>rekordi yt i serisë</span></div></div>';
+ let bars=[];
+ if(N<=30) bars=days.map(([d,sc])=>({v:sc?sc.v:null,l:N===7?DS[dow(d)]:(pd(d).getDate()%5===0?String(pd(d).getDate()):''),p:sc&&sc.done===sc.n,t:d===t}));
+ else for(let i=0;i<days.length;i+=7){const ch=days.slice(i,i+7).filter(x=>x[1]);const dd=pd(days[i][0]);bars.push({v:ch.length?ch.reduce((a,x)=>a+x[1].v,0)/ch.length:null,l:(i/7)%3===0?dd.getDate()+' '+MON[dd.getMonth()].slice(0,3):'',p:false,t:i+7>=days.length})}
+ m+='<div class="card"><h3>'+(N>30?'Përqindja javore':'Përqindja ditore')+'</h3><p class="sub">'+(N>30?'Çdo shtyllë është një javë.':'Çdo shtyllë është një ditë. Pika e verdhë shënon ditë perfekte.')+'</p>'
+  +'<div class="bars"><span class="gl" style="top:14px"><em>100%</em></span><span class="gl" style="top:calc(14px + (100% - 14px)/2)"><em>50%</em></span>'
+  +bars.map(b=>'<div class="b'+(b.t?' t':'')+'">'+(b.p?'<span class="st"></span>':'')+'<i style="height:'+(b.v==null?0:Math.max(2,b.v*100)).toFixed(1)+'%"></i></div>').join('')+'</div>'
+  +'<div class="bx">'+bars.map(b=>'<span>'+b.l+'</span>').join('')+'</div></div>';
+ m+='<div class="card"><h3>Harta e vazhdimësisë</h3><p class="sub">18 javët e fundit. Sa më e fortë ngjyra, aq më shumë shprehi u kryen atë ditë.</p>'+heat(d=>{const s=dayScore(d);return s?s.v:null},18,'var(--acc)')+'</div>';
+ const wd=[0,0,0,0,0,0,0],wn=[0,0,0,0,0,0,0];
+ for(let d=add(t,-89);d<=t;d=add(d,1)){const sc=dayScore(d);if(!sc||(d===t&&sc.done<sc.n)) continue;wd[dow(d)]+=sc.v;wn[dow(d)]++}
+ const wa=ordWeek().filter(i=>wn[i]).map(i=>({i,v:wd[i]/wn[i]}));
+ if(wa.length>1){
+  const b=wa.reduce((a,x)=>x.v>a.v?x:a),w=wa.reduce((a,x)=>x.v<a.v?x:a);
+  m+='<div class="card"><h3>Ditët e javës</h3><p class="sub">Më e forta është '+DDEF[b.i]+' ('+Math.round(b.v*100)+'%), më e dobëta '+DDEF[w.i]+' ('+Math.round(w.v*100)+'%). Bazuar në 90 ditët e fundit.</p>'
+   +wa.map(x=>'<div class="hr'+(x.i===b.i?' hi1':'')+'"><span class="nm">'+DL[x.i]+'</span><span class="tr"><i style="width:'+(x.v*100).toFixed(1)+'%"></i></span><b>'+Math.round(x.v*100)+'%</b></div>').join('')+'</div>';
+ }
+ if(hs.length){
+  const rows=hs.map(h=>{const r=rate(h,from,t);return {h,p:r.n?r.dn/r.n:null}}).sort((a,b)=>(b.p==null?-1:b.p)-(a.p==null?-1:a.p));
+  m+='<div class="card"><h3>Sipas shprehisë</h3><p class="sub">Përqindja e ditëve të planifikuara që u kryen. Prek për detaje.</p>'
+   +rows.map(r=>'<button class="hr" data-act="detail" data-id="'+esc(r.h.id)+'" style="--c:'+r.h.color+'"><span class="nm">'+esc(r.h.emoji)+' '+esc(r.h.name)+'</span><span class="tr"><i style="width:'+((r.p||0)*100).toFixed(1)+'%"></i></span><b>'+(r.p==null?'–':Math.round(r.p*100)+'%')+'</b></button>').join('')+'</div>';
+ }
+ const md=days.filter(x=>S.moods[x[0]]).map(x=>[x[0],S.moods[x[0]],x[1]]);
+ if(md.length){
+  const avg=md.reduce((a,x)=>a+x[1],0)/md.length;
+  const g=md.filter(x=>x[1]>=4&&x[2]),bd=md.filter(x=>x[1]<=2&&x[2]),pc=a=>Math.round(a.reduce((s,x)=>s+x[2].v,0)/a.length*100);
+  const ins=g.length>=2&&bd.length>=2?'Në ditët me humor të mirë kryen '+pc(g)+'% të shprehive, në ditët e vështira '+pc(bd)+'%.':g.length>=2?'Në ditët me humor të mirë kryen '+pc(g)+'% të shprehive.':'Vazhdo ta shënosh humorin për të parë lidhjen me shprehitë.';
+  m+='<div class="card"><h3>Humori</h3><p class="sub">'+ins+'</p><div class="mbig"><span class="mf">'+MOODS[clamp(Math.round(avg),1,5)-1][0]+'</span><div><b>'+avg.toFixed(1).replace('.',',')+'</b> <span class="mut">nga 5, mesatarja e '+md.length+' ditëve</span></div></div>'
+   +'<div class="mbars">'+days.map(x=>{const v=S.moods[x[0]];return '<i style="height:'+(v?v*20:5)+'%'+(v?';background:'+MCOL[v-1]:'')+'"></i>'}).join('')+'</div></div>';
+ }else m+='<div class="card"><h3>Humori</h3><p class="sub">Shëno si ndihesh te faqja Sot dhe këtu do shohësh si lidhet humori me shprehitë.</p></div>';
+ return [band,m+'</div>'];
+}
+function vList(){
+ const hs=active(),ar=S.habits.filter(h=>h.archived);
+ const band=topRow('Shprehitë')+'<h1 class="ttl">'+(hs.length?hs.length+' shprehi aktive':'Asnjë shprehi ende')+'</h1>'
+  +(hs.length?'<p class="lhint">Prek një shprehi për ta ndryshuar. Koshi i kuq e fshin.</p>':'')
+  +'<div class="brow">'+(hs.length>1?'<button class="btn dk" data-act="reorder">'+(REORDER?ic('check')+' Mbaro':ic('aDn')+' Rendit')+'</button>':'')+'<button class="btn pri" data-act="add">'+ic('plus')+' Shprehi e re</button></div>';
+ let m='<div class="wrap">';
+ if(hs.length) m+='<div class="lst">'+hs.map((h,i)=>'<div class="lr" style="--c:'+h.color+'"><span class="hb-ic">'+esc(h.emoji)+'</span><button class="lt" data-act="'+(REORDER?'noop':'edit')+'" data-id="'+esc(h.id)+'"><b>'+esc(h.name)+'</b><small>'+freqText(h)+', '+typeText(h)+(h.reminder?', kujtesë '+h.reminder:'')+'</small></button>'
+  +(REORDER?'<button class="ib2" data-act="mv" data-n="-1" data-id="'+esc(h.id)+'"'+(i===0?' disabled':'')+' aria-label="Lart">'+ic('aUp')+'</button><button class="ib2" data-act="mv" data-n="1" data-id="'+esc(h.id)+'"'+(i===hs.length-1?' disabled':'')+' aria-label="Poshtë">'+ic('aDn')+'</button>'
+  :'<button class="ib2" data-act="detail" data-id="'+esc(h.id)+'" aria-label="Statistikat">'+ic('chart')+'</button><button class="ib2 red" data-act="del" data-id="'+esc(h.id)+'" aria-label="Fshi '+esc(h.name)+'">'+ic('trash')+'</button>')+'</div>').join('')+'</div>';
+ else m+=emptyHTML();
+ if(ar.length) m+='<details class="arc"><summary>Të arkivuara ('+ar.length+')</summary>'+ar.map(h=>'<div class="lr" style="--c:'+h.color+'"><span class="hb-ic">'+esc(h.emoji)+'</span><div class="lt"><b>'+esc(h.name)+'</b><small>'+freqText(h)+'</small></div><button class="btn sm" data-act="unarch" data-id="'+esc(h.id)+'">Rikthe</button><button class="ib2 red" data-act="del" data-id="'+esc(h.id)+'" aria-label="Fshi">'+ic('trash')+'</button></div>').join('')+'</details>';
+ m+='<div class="sec"><h3>Ide për fillim</h3></div><div class="tgrid">'+tplGrid()+'</div>';
+ return [band,m+'</div>'];
+}
+function vAch(){
+ const st=gstats(),L=level(st.xp),pr=(st.xp-L.lo)/(L.hi-L.lo),un=ACH.filter(a=>S.unlocked[a.id]).length;
+ const band=topRow('Arritjet')
+  +'<div class="lvl"><div class="lvb">'+L.n+'</div><div><div class="lvn">Niveli '+L.n+': '+L.name+'</div><div class="xpb"><i style="width:'+(pr*100).toFixed(1)+'%"></i></div><div class="xps">'+fmtN(st.xp)+' XP. Edhe '+fmtN(L.hi-st.xp)+' XP për nivelin '+(L.n+1)+'.</div></div></div>'
+  +'<div class="xprow"><span><b class="num">'+un+'/'+ACH.length+'</b>arritje</span><span><b class="num">'+fmtN(st.total)+'</b>shënime të kryera</span><span><b class="num">'+st.perfect+'</b>ditë perfekte</span></div>';
+ const m='<div class="wrap"><p class="mut xpinfo">Çdo shprehi e kryer jep 10 XP, çdo ditë perfekte 20 XP.</p><div class="ach">'+ACH.map(a=>{const v=st[a.k]||0,ok=!!S.unlocked[a.id];
+  return '<div class="ac'+(ok?'':' lk')+'" style="--c:'+a.c+'"><span class="md">'+a.e+'</span><b>'+a.t+'</b><span>'+a.d+'</span>'+(ok?'<small>'+shortD(S.unlocked[a.id])+'</small>':'<span class="pb"><i style="width:'+Math.min(100,v/a.g*100).toFixed(0)+'%"></i></span><small>'+fmtN(Math.min(v,a.g))+'/'+fmtN(a.g)+'</small>')+'</div>'}).join('')+'</div></div>';
+ return [band,m];
+}
+let lastTheme=null;const ORIG=document.documentElement.getAttribute('data-theme');
+function applyTheme(){
+ const r=document.documentElement,th=S.settings.theme;
+ if(th!==lastTheme){if(th==='auto'){if(lastTheme!==null){if(ORIG) r.setAttribute('data-theme',ORIG);else r.removeAttribute('data-theme')}}else r.setAttribute('data-theme',th);lastTheme=th}
+ r.style.setProperty('--acc',okCol(S.settings.accent));
+ const a=r.getAttribute('data-theme'),dark=a==='dark'||(!a&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+ const tc=$('meta[name=theme-color]');if(tc) tc.setAttribute('content',dark?'#24221f':'#1c1b19');
+}
+function render(){
+ M={};const t=today();if(SEL>t) SEL=t;if(!WK) WK=wstart(SEL);
+ applyTheme();
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
+ $('#fab').hidden=!(TAB==='sot'||TAB==='list');
+ const v=(TAB==='stat'?vStats:TAB==='list'?vList:TAB==='arr'?vAch:vToday)();
+ $('#band').innerHTML=v[0];$('#view').innerHTML=v[1];
+ JUST=null;
+}
+function commit(){M={};save();checkAch(false);render();refreshSheets()}
+
+/* ---------- fletët, dialogët, njoftimet ---------- */
+const LAYERS=[];
+function openSheet(o){
+ const L=document.createElement('div');L.className='layer'+(o.dlg?' dlg':'');L.style.zIndex=o.z||(40+LAYERS.length);
+ L.innerHTML='<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true">'+(o.dlg?'':'<div class="grab"></div>')+'<div class="shc"></div></div>';
+ const shc=L.querySelector('.shc');
+ const api={el:L,shc,o,close:()=>closeLayer(api),refresh:()=>{const y=shc.scrollTop;shc.innerHTML=typeof o.html==='function'?o.html():o.html;shc.scrollTop=y;if(o.mount) o.mount(api)}};
+ api.refresh();
+ L.addEventListener('click',e=>{if(e.target.classList.contains('scrim')){api.close();return}if(o.onClick) o.onClick(e,api)});
+ if(o.onInput) L.addEventListener('input',e=>o.onInput(e,api));
+ if(o.onChange) L.addEventListener('change',e=>o.onChange(e,api));
+ const g=L.querySelector('.grab'),sh=L.querySelector('.sheet');
+ if(g){let y0=null,dy=0;
+  g.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;try{g.setPointerCapture(e.pointerId)}catch(x){}sh.style.transition='none'});
+  g.addEventListener('pointermove',e=>{if(y0==null) return;dy=Math.max(0,e.clientY-y0);sh.style.transform='translateY('+dy+'px)'});
+  const end=()=>{if(y0==null) return;y0=null;sh.style.transition='';sh.style.transform='';if(dy>90) api.close()};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}
+ $('#layers').appendChild(L);LAYERS.push(api);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('in')));
+ document.body.style.overflow='hidden';
+ return api;
+}
+function closeLayer(api){
+ const i=LAYERS.indexOf(api);if(i<0) return;LAYERS.splice(i,1);
+ api.el.classList.remove('in');setTimeout(()=>api.el.remove(),320);
+ if(api.o.onClose) api.o.onClose();
+ if(!LAYERS.length) document.body.style.overflow='';
+}
+function refreshSheets(){LAYERS.forEach(l=>{if(typeof l.o.html==='function') l.refresh()})}
+function ask(title,text,ok,danger,z){
+ return new Promise(res=>{let fin=false;
+  openSheet({dlg:true,z,html:'<h2 class="dlgt">'+esc(title)+'</h2><p class="mut">'+esc(text)+'</p><div class="row2"><button class="btn" data-a="no">Anulo</button><button class="btn '+(danger?'ink':'pri')+'" data-a="ok"'+(danger?' style="background:var(--red);color:#fff"':'')+'>'+esc(ok||'Po')+'</button></div>',
+   onClick:(e,a)=>{const b=e.target.closest('[data-a]');if(!b) return;fin=true;a.close();res(b.dataset.a==='ok')},
+   onClose:()=>{if(!fin) res(false)}});
+ });
+}
+function toast(msg,action){
+ const box=$('#toasts');if(!box) return;
+ while(box.children.length>2) box.firstChild.remove();
+ const t=document.createElement('div');t.className='toast';const s=document.createElement('span');s.textContent=msg;t.appendChild(s);
+ if(action){const b=document.createElement('button');b.textContent=action.label;b.onclick=()=>{action.fn();t.remove()};t.appendChild(b)}
+ box.appendChild(t);
+ setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300)},action?5500:2800);
+}
+const vib=p=>{if(S.settings.vibrate&&navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}};
+let AC=null;
+function ding(){
+ if(!S.settings.sound) return;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;
+  [[784,0],[1174.7,.08]].forEach(([f,dt])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
+   g.gain.setValueAtTime(.0001,t0+dt);g.gain.exponentialRampToValueAtTime(.11,t0+dt+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+dt+.28);
+   o.connect(g);g.connect(AC.destination);o.start(t0+dt);o.stop(t0+dt+.3)})}catch(e){}
+}
+function confetti(){
+ if(!S.settings.confetti||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+ const c=document.createElement('canvas');c.className='cf';document.body.appendChild(c);
+ const x=c.getContext('2d'),dpr=window.devicePixelRatio||1,W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr;
+ const P2=Array.from({length:150},()=>({x:W/2+(Math.random()-.5)*W*.25,y:H*.32,vx:(Math.random()-.5)*W*.02,vy:-(Math.random()*.022+.006)*H,s:(6+Math.random()*7)*dpr,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:COLORS[Math.random()*COLORS.length|0][0]}));
+ let f=0;(function tick(){x.clearRect(0,0,W,H);P2.forEach(p=>{p.vy+=H*.0007;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++f<160) requestAnimationFrame(tick);else c.remove()})();
+}
+function celebrate(before,h,d){
+ if(h&&done(h,d)){vib(14);ding()}
+ if(!before&&perfect(today())) setTimeout(()=>{confetti();toast('Ditë perfekte! Çdo shprehi e sotme u krye.')},180);
+}
+
+/* ---------- veprimet ---------- */
+function tap(h){
+ const d=SEL;if(h.type==='timer'){openTimer(h);return}
+ const was=done(h,d),before=perfect(today());
+ if(h.type==='check') setVal(h,d,was?0:1);else setVal(h,d,val(h,d)+h.step);
+ if(!was) JUST=h.id;
+ commit();
+ if(!was&&done(h,d)) celebrate(before,h,d);else vib(8);
+}
+function quick(id){
+ const h=S.habits.find(x=>x.id===id);if(!h) return;const d=SEL;
+ openSheet({html:()=>{const dn=done(h,d),sk=skipped(h,d),st=h.type==='timer'?5:h.step;
+  return '<div class="shh"><span class="hb-ic" style="--c:'+h.color+'">'+esc(h.emoji)+'</span><div class="grow"><h2>'+esc(h.name)+'</h2><p class="mut">'+fmtLong(d)+'</p></div></div>'
+   +(h.type!=='check'?'<p class="qv">Tani: <b>'+fmtN(val(h,d))+'</b> nga '+fmtN(tgt(h))+' '+(h.type==='timer'?'min':esc(h.unit))+'</p>':'')
+   +'<div class="qa">'+(h.type==='check'?'<button data-q="toggle">'+ic(dn?'undo':'check')+(dn?'Anulo shënimin':'Shëno si të kryer')+'</button>'
+   :'<div class="row2"><button data-q="dec">'+ic('minus')+'−'+fmtN(st)+'</button><button data-q="inc">'+ic('plus')+'+'+fmtN(st)+'</button></div><button data-q="full">'+ic('check')+'Plotëso objektivin</button>'+(h.type==='timer'?'<button data-q="timer">'+ic('play')+'Hap kronometrin</button>':''))
+   +'<button data-q="day">'+ic('note')+'Vendos vlerën ose shto shënim</button>'
+   +(dn?'':'<button data-q="skip">'+ic('skip')+(sk?'Hiq kalimin e ditës':'Kalo ditën pa prishur serinë')+'</button>')
+   +'<button data-q="detail">'+ic('chart')+'Detajet dhe kalendari</button><button data-q="edit">'+ic('edit')+'Ndrysho shprehinë</button><button class="red" data-q="del">'+ic('trash')+'Fshi shprehinë</button></div>'},
+  onClick:(e,a)=>{const b=e.target.closest('[data-q]');if(!b) return;const k=b.dataset.q,before=perfect(today()),st=h.type==='timer'?5:h.step;
+   if(k==='toggle'){const was=done(h,d);setVal(h,d,was?0:1);if(!was) JUST=h.id;a.close();commit();celebrate(before,h,d)}
+   else if(k==='inc'){const was=done(h,d);setVal(h,d,val(h,d)+st);if(!was&&done(h,d)) JUST=h.id;commit();if(!was) celebrate(before,h,d)}
+   else if(k==='dec'){setVal(h,d,val(h,d)-st);commit()}
+   else if(k==='full'){const was=done(h,d);setVal(h,d,Math.max(val(h,d),tgt(h)));if(!was) JUST=h.id;a.close();commit();if(!was) celebrate(before,h,d)}
+   else if(k==='skip'){const L=S.logs[h.id]||(S.logs[h.id]={});const o=L[d]||{v:0};if(o.s) delete o.s;else o.s=1;if(!o.v&&!o.s&&!o.n) delete L[d];else L[d]=o;a.close();commit();toast(o.s?'Dita u kalua. Seria mbetet e paprekur.':'Kalimi u hoq.')}
+   else if(k==='timer'){a.close();openTimer(h)}
+   else if(k==='day'){a.close();dayEdit(h,d)}
+   else if(k==='detail'){a.close();detail(h.id)}
+   else if(k==='edit'){a.close();editHabit(h)}
+   else if(k==='del'){a.close();delHabit(h)}
+  }});
+}
+function dayEdit(h,d){
+ const l=lg(h,d)||{};const D={v:+l.v||0,s:!!l.s,n:l.n||''};
+ openSheet({html:()=>'<div class="shh"><span class="hb-ic" style="--c:'+h.color+'">'+esc(h.emoji)+'</span><div class="grow"><h2>'+esc(h.name)+'</h2><p class="mut">'+fmtLong(d)+'</p></div></div>'
+  +(h.type==='check'?'<div class="seg sgap"><button class="'+(D.v>=1?'on':'')+'" data-e="v" data-v="1">E kryer</button><button class="'+(D.v<1?'on':'')+'" data-e="v" data-v="0">Jo e kryer</button></div>'
+   :'<div class="fld"><label for="eV">'+(h.type==='timer'?'Minuta':'Sasia')+', objektivi '+fmtN(tgt(h))+' '+(h.type==='timer'?'min':esc(h.unit))+'</label><div class="stepper"><button data-e="dec" aria-label="Pakëso">'+ic('minus')+'</button><input id="eV" class="inp" type="number" inputmode="decimal" min="0" value="'+D.v+'"><button data-e="inc" aria-label="Shto">'+ic('plus')+'</button></div></div>')
+  +'<div class="set"><button class="sr" data-e="skip"><span class="t">Kalo këtë ditë<small>Nuk e prish serinë dhe nuk ul përqindjen</small></span><span class="sw'+(D.s?' on':'')+'"></span></button></div>'
+  +'<div class="fld"><label for="eN">Shënim</label><textarea id="eN" class="inp" maxlength="500" placeholder="Si shkoi? Çfarë vure re?">'+esc(D.n)+'</textarea></div>'
+  +'<div class="row2"><button class="btn" data-e="cancel">Anulo</button><button class="btn pri" data-e="save">Ruaj</button></div>',
+ onInput:e=>{if(e.target.id==='eV') D.v=Math.max(0,+e.target.value||0);if(e.target.id==='eN') D.n=e.target.value},
+ onClick:(e,a)=>{const b=e.target.closest('[data-e]');if(!b) return;const k=b.dataset.e,st=h.type==='timer'?5:h.step;
+  if(k==='v'){D.v=+b.dataset.v;a.refresh()}
+  else if(k==='dec'){D.v=Math.max(0,D.v-st);a.refresh()}
+  else if(k==='inc'){D.v=D.v+st;a.refresh()}
+  else if(k==='skip'){D.s=!D.s;a.refresh()}
+  else if(k==='cancel') a.close();
+  else if(k==='save'){
+   const before=perfect(today()),was=done(h,d),L=S.logs[h.id]||(S.logs[h.id]={}),o={v:Math.round(D.v*100)/100};
+   if(D.s&&o.v<tgt(h)) o.s=1;if(D.n.trim()) o.n=D.n.trim().slice(0,500);
+   if(o.v||o.s||o.n) L[d]=o;else delete L[d];
+   if(d<h.createdAt) h.createdAt=d;
+   a.close();commit();toast('U ruajt');if(!was) celebrate(before,h,d);
+  }
+ }});
+}
+let TICK=null;
+const tEl=()=>S.timer?S.timer.acc+(S.timer.start?Date.now()-S.timer.start:0):0;
+function openTimer(h){
+ const d=SEL;
+ if(S.timer&&(S.timer.hid!==h.id||S.timer.d!==d)){
+  const o=S.habits.find(x=>x.id===S.timer.hid),ms=tEl();
+  if(o&&ms>=60000){const mm=Math.round(ms/60000);setVal(o,S.timer.d,val(o,S.timer.d)+mm);toast(o.name+': u ruajtën '+mm+' min nga kronometri i mëparshëm')}
+  S.timer=null;
+ }
+ if(!S.timer) S.timer={hid:h.id,d,start:null,acc:0};
+ save();render();
+ const R=96,C=2*Math.PI*R;
+ const api=openSheet({html:()=>{
+  const T=tgt(h),have=val(h,d),ms=tEl(),f=Math.min(1,(have+ms/60000)/T),run=!!(S.timer&&S.timer.start);
+  return '<div class="shh"><span class="hb-ic" style="--c:'+h.color+'">'+esc(h.emoji)+'</span><div class="grow"><h2>'+esc(h.name)+'</h2><p class="mut">'+fmtLong(d)+'</p></div></div>'
+   +'<div class="tm" style="--c:'+h.color+'"><div class="tmr"><svg viewBox="0 0 220 220" width="220" height="220" aria-hidden="true"><circle cx="110" cy="110" r="'+R+'" fill="none" stroke-width="14" style="stroke:var(--c);opacity:.18"/><circle id="tmA" cx="110" cy="110" r="'+R+'" fill="none" stroke-width="14" stroke-linecap="round" style="stroke:var(--c)" stroke-dasharray="'+(C*f).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 110 110)"/></svg>'
+   +'<div class="ctr"><b class="num" id="tmT">'+mmss(ms)+'</b><small id="tmS">'+Math.floor(have+ms/60000)+' nga '+T+' min sot</small></div></div>'
+   +'<div class="row2"><button class="btn'+(run?'':' pri')+'" data-t="go">'+(run?ic('pause')+' Pauzë':ic('play')+(ms>0?' Vazhdo':' Fillo'))+'</button><button class="btn ink" data-t="save"'+(ms<20000?' disabled':'')+'>'+ic('check')+' Ruaj seancën</button></div>'
+   +'<span class="lbl">Ose shto kohë me dorë</span><div class="chips">'+[5,10,15,30].map(x=>'<button class="chip" data-t="add" data-m="'+x+'">+'+x+' min</button>').join('')+(ms>0?'<button class="chip" data-t="reset">Rivendos</button>':'')+'</div></div>'},
+  onClick:(e,a)=>{const b=e.target.closest('[data-t]');if(!b||!S.timer) return;const k=b.dataset.t;
+   if(k==='go'){if(S.timer.start){S.timer.acc+=Date.now()-S.timer.start;S.timer.start=null}else{S.timer.start=Date.now();vib(10)}save();a.refresh();render()}
+   else if(k==='reset'){S.timer.acc=0;S.timer.start=null;save();a.refresh();render()}
+   else if(k==='add'){const before=perfect(today()),was=done(h,d);setVal(h,d,val(h,d)+(+b.dataset.m));if(!was&&done(h,d)) JUST=h.id;commit();if(!was) celebrate(before,h,d)}
+   else if(k==='save'){const ms=tEl(),mm=Math.max(1,Math.round(ms/60000)),before=perfect(today()),was=done(h,d);setVal(h,d,val(h,d)+mm);S.timer=null;if(!was&&done(h,d)) JUST=h.id;a.close();commit();toast('U ruajtën '+mm+' min');if(!was) celebrate(before,h,d)}
+  },
+  onClose:()=>{clearInterval(TICK);TICK=null;if(S.timer&&!S.timer.start&&!S.timer.acc) S.timer=null;save();render()}});
+ clearInterval(TICK);
+ TICK=setInterval(()=>{if(!S.timer) return;const ms=tEl(),T=tgt(h),have=val(h,d),q=s=>api.shc.querySelector(s);
+  const a=q('#tmT');if(!a) return;a.textContent=mmss(ms);q('#tmS').textContent=Math.floor(have+ms/60000)+' nga '+T+' min sot';
+  q('#tmA').setAttribute('stroke-dasharray',(C*Math.min(1,(have+ms/60000)/T)).toFixed(1)+' '+C.toFixed(1));
+  const sb=q('[data-t=save]');if(sb) sb.disabled=ms<20000},500);
+}
+function detailHTML(h,cm){
+ const t=today(),r=rate(h,add(t,-29),t),p=r.n?Math.round(r.dn/r.n*100):0,wk=h.freq.kind==='weekly',u=wk?'javë':'ditë';
+ const L=S.logs[h.id]||{},tot=Object.keys(L).filter(d=>(+L[d].v||0)>=tgt(h)).length;
+ const m0=pd(cm),y=m0.getFullYear(),mo=m0.getMonth(),lead=(m0.getDay()-S.settings.weekStart+7)%7,dim=new Date(y,mo+1,0).getDate();
+ let cells='';for(let i=0;i<lead;i++) cells+='<span></span>';
+ for(let i=1;i<=dim;i++){const x=ds(new Date(y,mo,i)),l=L[x];let c='cd';
+  if(x<=t){if(scheduled(h,x)||(x<h.createdAt&&(!wk&&h.freq.kind==='days'?h.freq.days.includes(dow(x)):true))) c+=' sch';if(done(h,x)) c+=' on';else if(skipped(h,x)) c+=' sk';else if(frac(h,x)>0) c+=' part';if(x<h.createdAt) c+=' out'}
+  if(x===t) c+=' tdy';if(l&&l.n) c+=' nt';
+  cells+='<button class="'+c+'" data-x="day" data-d="'+x+'"'+(x>t?' disabled':'')+' aria-label="'+fmtLong(x)+'">'+i+'</button>'}
+ const notes=Object.keys(L).filter(d=>L[d].n).sort().reverse().slice(0,8);
+ return '<div class="dh" style="--c:'+h.color+'"><span class="hb-ic">'+esc(h.emoji)+'</span><div class="grow"><h2>'+esc(h.name)+'</h2><p>'+freqText(h)+', '+typeText(h)+(h.reminder?', kujtesë '+h.reminder:'')+'</p></div><button class="ib2" data-x="close" aria-label="Mbyll">'+ic('x')+'</button></div>'
+  +(h.why?'<p class="why">'+esc(h.why)+'</p>':'')
+  +'<div class="figs"><div class="fig4"><b>'+curStreak(h)+'</b><span>seria tani, '+u+'</span></div><div class="fig4"><b>'+bestStreak(h)+'</b><span>rekordi, '+u+'</span></div><div class="fig4"><b>'+p+'%</b><span>30 ditët e fundit</span></div><div class="fig4"><b>'+tot+'</b><span>herë gjithsej</span></div></div>'
+  +'<div class="calh"><button class="ib2" data-x="pm" aria-label="Muaji i kaluar">'+ic('chevL')+'</button><b>'+cap(MON[mo])+' '+y+'</b><button class="ib2" data-x="nm"'+(cm.slice(0,7)<t.slice(0,7)?'':' disabled')+' aria-label="Muaji tjetër">'+ic('chevR')+'</button></div>'
+  +'<div class="calg" style="--c:'+h.color+'">'+ordWeek().map(d=>'<span class="wd">'+DS[d]+'</span>').join('')+cells+'</div>'
+  +'<p class="mut hint">Prek një ditë për ta shënuar, për të ndryshuar vlerën ose për të shtuar shënim. Mund të plotësosh edhe ditë të vjetra.</p>'
+  +'<h3 class="h3">Vazhdimësia, 18 javët e fundit</h3>'
+  +heat(x=>x<h.createdAt?null:done(h,x)?1:skipped(h,x)?null:(!wk&&!scheduled(h,x))?null:(x===t&&!frac(h,x))?null:frac(h,x),18,h.color)
+  +(notes.length?'<h3 class="h3" style="margin-top:20px">Shënimet</h3><div class="notes">'+notes.map(d=>'<div class="nt1"><small>'+fmtLong(d)+'</small><p>'+esc(L[d].n)+'</p></div>').join('')+'</div>':'')
+  +'<div class="dact"><button class="btn" data-x="edit">'+ic('edit')+' Ndrysho</button><button class="btn" data-x="ics">'+ic('cal')+' Kujtesë në kalendar</button><button class="btn" data-x="arch">'+ic('arch')+' Arkivo</button><button class="btn red" data-x="del">'+ic('trash')+' Fshi</button></div>';
+}
+function detail(id){
+ let cm=SEL.slice(0,8)+'01';
+ openSheet({html:()=>{const h=S.habits.find(x=>x.id===id);return h?detailHTML(h,cm):'<p class="mut">Kjo shprehi nuk ekziston më.</p>'},
+  onClick:(e,a)=>{const b=e.target.closest('[data-x]');if(!b) return;const h=S.habits.find(x=>x.id===id);if(!h){a.close();return}const k=b.dataset.x;
+   if(k==='close') a.close();
+   else if(k==='pm'||k==='nm'){const x=pd(cm);x.setMonth(x.getMonth()+(k==='pm'?-1:1));cm=ds(x);a.refresh()}
+   else if(k==='day') dayEdit(h,b.dataset.d);
+   else if(k==='edit') editHabit(h);
+   else if(k==='ics') icsFile(h);
+   else if(k==='arch'){a.close();archive(h)}
+   else if(k==='del') delHabit(h,()=>a.close());
+  }});
+}
+function archive(h){h.archived=true;commit();toast('Shprehia u arkivua',{label:'Rikthe',fn:()=>{h.archived=false;commit()}})}
+function delHabit(h,after){
+ ask('Ta fshij "'+h.name+'"?','Do të fshihet edhe gjithë historiku i saj. Nëse do vetëm ta ndalosh, përdor Arkivo.','Fshi',true).then(ok=>{
+  if(!ok) return;const i=S.habits.indexOf(h),logs=S.logs[h.id];
+  S.habits.splice(i,1);delete S.logs[h.id];if(S.timer&&S.timer.hid===h.id) S.timer=null;
+  if(after) after();commit();
+  toast('Shprehia u fshi',{label:'Rikthe',fn:()=>{S.habits.splice(Math.min(i,S.habits.length),0,h);S.logs[h.id]=logs||{};commit()}});
+ });
+}
+function move(h,n){const hs=active(),i=hs.indexOf(h),j=i+n;if(j<0||j>=hs.length) return;hs[i]=hs[j];hs[j]=h;hs.forEach((x,k)=>x.order=k);commit()}
+const norm=s=>String(s).toLowerCase().replace(/ë/g,'e').replace(/ç/g,'c');
+let EMJ=null,EALL=null;
+function emojiCats(){if(!EMJ) EMJ=EMOJI.map(([l,i,s])=>({l,i,list:s.split('~').map(x=>{const k=x.indexOf('|');return [x.slice(0,k),x.slice(k+1)]})}));return EMJ}
+const emojiAll=()=>EALL||(EALL=[].concat(...emojiCats().map(c=>c.list)));
+const usedEmo=ex=>{const m=new Map();S.habits.forEach(h=>{if(!h.archived&&h.id!==ex) m.set(h.emoji,h.name)});return m};
+function freshEmoji(){const u=usedEmo(null);return EMO.find(x=>!u.has(x))||'✅'}
+function emoSuggest(D){const u=usedEmo(D.id),out=[D.emoji];(S.recent||[]).concat(EMO).forEach(x=>{if(out.length<16&&!u.has(x)&&!out.includes(x)) out.push(x)});return out}
+function guessEmoji(name){
+ const n=norm(name),w=n.split(/[^a-z0-9]+/).filter(Boolean);if(!w.length) return null;
+ for(const [keys,e] of KW){if(keys.some(k=>k.includes(' ')?n.includes(k):w.some(x=>x.startsWith(k)))) return e}
+ return null;
+}
+function addRecent(x){S.recent=[x].concat((S.recent||[]).filter(y=>y!==x)).slice(0,24);save()}
+function pickEmoji(cur,ex,cb){
+ let q='',cat=-1;const used=usedEmo(ex);
+ const cell=([e,n])=>'<button class="'+(e===cur?'on':'')+(used.has(e)?' us':'')+'" data-k="'+esc(e)+'" title="'+esc(used.has(e)?'Përdoret te: '+used.get(e):(n||e))+'" aria-label="'+esc(n||e)+'">'+e+'</button>';
+ const grid=()=>{
+  const nq=norm(q.trim());
+  if(nq){
+   const res=[],seen=new Set();
+   KW.forEach(([keys,e])=>{if(!seen.has(e)&&keys.some(k=>k.startsWith(nq)||(nq.length>=3&&nq.startsWith(k)))){seen.add(e);res.push([e,keys[0]])}});
+   emojiAll().forEach(p=>{if(res.length<240&&!seen.has(p[0])&&p[1].includes(nq)){seen.add(p[0]);res.push(p)}});
+   return res.length?res.map(cell).join(''):'<p class="mut enone">Asnjë emoji për "'+esc(q.trim())+'". Provo një fjalë tjetër, shqip ose anglisht.</p>';
+  }
+  if(cat<0) return [...new Set((S.recent||[]).concat(EMO))].map(e=>cell([e,''])).join('');
+  return emojiCats()[cat].list.map(cell).join('');
+ };
+ openSheet({html:()=>'<div class="epk"><div class="shh"><h2>Zgjidh ikonën</h2><button class="ib2" data-k="__x" aria-label="Mbyll">'+ic('x')+'</button></div>'
+   +'<input id="eQ" class="inp" type="search" autocomplete="off" placeholder="Kërko: libër, ujë, run, heart…" value="'+esc(q)+'">'
+   +'<div class="ecats"><button class="'+(cat<0?'on':'')+'" data-c="-1">⭐ Të shpeshtat</button>'+emojiCats().map((c,i)=>'<button class="'+(cat===i?'on':'')+'" data-c="'+i+'">'+c.i+' '+c.l+'</button>').join('')+'</div></div>'
+   +'<div class="eg" id="eG">'+grid()+'</div>'
+   +(used.size?'<p class="mut ehint">Emojit me pikë i ka tashmë një shprehi tjetër.</p>':'')
+   +'<div class="fld" style="margin-top:16px"><label for="eC">Ose ngjit një emoji nga tastiera</label><div class="rem"><input id="eC" class="inp" maxlength="16" autocomplete="off" placeholder="p.sh. 🦄"><button class="btn" data-k="__c">Përdor</button></div></div>',
+  onInput:(e,a)=>{if(e.target.id==='eQ'){q=e.target.value;const g=a.shc.querySelector('#eG');if(g) g.innerHTML=grid()}},
+  onClick:(e,a)=>{
+   const c=e.target.closest('[data-c]');if(c){cat=+c.dataset.c;q='';a.refresh();a.shc.scrollTop=0;return}
+   const b=e.target.closest('[data-k]');if(!b) return;const k=b.dataset.k;
+   if(k==='__x'){a.close();return}
+   let x=k;
+   if(k==='__c'){const v=(a.shc.querySelector('#eC').value||'').trim();if(!v){toast('Ngjit ose shkruaj një emoji.');return}x=Array.from(v).slice(0,4).join('')}
+   addRecent(x);a.close();cb(x);
+  }});
+}
+function formHTML(D,isNew){
+ const tb=(k,v,l,on)=>'<button class="'+(on?'on':'')+'" data-f="'+k+'" data-v="'+v+'">'+l+'</button>';
+ return '<div class="shh"><span class="hb-ic fpv" style="--c:'+D.color+'">'+esc(D.emoji)+'</span><h2>'+(isNew?'Shprehi e re':'Ndrysho shprehinë')+'</h2><button class="ib2" data-f="cancel" aria-label="Mbyll">'+ic('x')+'</button></div>'
+  +(isNew?'<div class="tpl">'+TPL.map((t,i)=>'<button data-f="tpl" data-i="'+i+'">'+t.emoji+' '+t.name+'</button>').join('')+'</div>':'')
+  +'<div class="fld"><label for="fName">Emri</label><input id="fName" class="inp" maxlength="60" autocomplete="off" placeholder="p.sh. Lexo 10 faqe" value="'+esc(D.name)+'"></div>'
+  +'<div class="fld"><span class="lbl">Ikona</span><div class="emrow"><button class="embig fpv2" style="--c:'+D.color+'" data-f="pick" aria-label="Zgjidh ikonën">'+esc(D.emoji)+'</button><div class="emo">'+emoSuggest(D).map(x=>'<button class="'+(x===D.emoji?'on':'')+'" data-f="emo" data-v="'+esc(x)+'" aria-label="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div></div>'
+  +'<button class="btn w" data-f="pick">'+ic('search')+' Të gjitha emojit ('+fmtN(emojiAll().length)+'), me kërkim</button></div>'
+  +'<div class="fld"><span class="lbl">Ngjyra</span><div class="cols">'+COLORS.map(([c,n])=>'<button class="'+(c===D.color?'on':'')+'" style="--c:'+c+'" data-f="col" data-v="'+c+'" aria-label="'+n+'"></button>').join('')+'</div></div>'
+  +'<div class="fld"><span class="lbl">Si e mat?</span><div class="seg">'+tb('type','check','Po ose jo',D.type==='check')+tb('type','count','Sasi',D.type==='count')+tb('type','timer','Kohë',D.type==='timer')+'</div>'
+  +(D.type==='count'?'<div class="row3"><div><label class="sl" for="fT">Objektivi</label><input id="fT" class="inp" type="number" inputmode="numeric" min="1" value="'+D.target+'"></div><div><label class="sl" for="fU">Njësia</label><input id="fU" class="inp" maxlength="16" placeholder="gota" value="'+esc(D.unit)+'"></div><div><label class="sl" for="fS">Për prekje</label><input id="fS" class="inp" type="number" inputmode="numeric" min="1" value="'+D.step+'"></div></div>':'')
+  +(D.type==='timer'?'<div><label class="sl" for="fT">Minuta në ditë</label><input id="fT" class="inp" type="number" inputmode="numeric" min="1" value="'+D.target+'"></div>':'')+'</div>'
+  +'<div class="fld"><span class="lbl">Sa shpesh?</span><div class="seg">'+tb('freq','daily','Çdo ditë',D.freq.kind==='daily')+tb('freq','days','Disa ditë',D.freq.kind==='days')+tb('freq','weekly','Herë në javë',D.freq.kind==='weekly')+'</div>'
+  +(D.freq.kind==='days'?'<div class="chips">'+ordWeek().map(d=>'<button class="chip'+(D.freq.days.includes(d)?' on':'')+'" data-f="day" data-v="'+d+'">'+DS[d]+'</button>').join('')+'</div>':'')
+  +(D.freq.kind==='weekly'?'<div class="stepper"><button data-f="tm" data-v="-1" aria-label="Më pak">'+ic('minus')+'</button><span class="stv"><b class="num">'+D.freq.times+'</b>herë në javë</span><button data-f="tm" data-v="1" aria-label="Më shumë">'+ic('plus')+'</button></div>':'')+'</div>'
+  +'<div class="fld"><span class="lbl">Kur e bën zakonisht?</span><div class="chips">'+TOD.map(([k,l])=>'<button class="chip'+(D.tod===k?' on':'')+'" data-f="tod" data-v="'+k+'">'+l+'</button>').join('')+'</div></div>'
+  +'<div class="fld"><label for="fR">Kujtesa</label><div class="rem"><input id="fR" class="inp" type="time" value="'+D.reminder+'">'+(D.reminder?'<button class="btn" data-f="remx">Hiq</button>':'')+'</div><small class="mut">Të kujton kur aplikacioni është i hapur. Që të të kujtojë edhe kur është i mbyllur, përdor "Kujtesë në kalendar" te detajet e shprehisë.</small></div>'
+  +'<div class="fld"><label for="fW">Pse e bën këtë?</label><textarea id="fW" class="inp" maxlength="240" placeholder="Arsyeja jote, që ta shohësh kur të mungon motivimi">'+esc(D.why)+'</textarea></div>'
+  +'<div class="row2"><button class="btn" data-f="cancel">Anulo</button><button class="btn pri" data-f="save">'+(isNew?'Shto shprehinë':'Ruaj ndryshimet')+'</button></div>'
+  +(isNew?'':'<div class="row2 mt"><button class="btn" data-f="arch">'+ic('arch')+' Arkivo</button><button class="btn red" data-f="del">'+ic('trash')+' Fshi</button></div>');
+}
+function editHabit(orig,tpl){
+ const isNew=!orig;
+ const D=isNew?normH(Object.assign({id:uid(),name:'',emoji:freshEmoji(),color:COLORS[S.habits.length%COLORS.length][0],createdAt:today()},tpl?JSON.parse(JSON.stringify(tpl)):{}),0):JSON.parse(JSON.stringify(orig));
+ if(isNew) D.order=maxOrder()+1;
+ let picked=!isNew||!!tpl;
+ const setEmo=(a,x)=>{D.emoji=x;a.shc.querySelectorAll('.fpv,.fpv2').forEach(el=>el.textContent=x)};
+ openSheet({html:()=>formHTML(D,isNew),
+  onInput:(e,a)=>{const t=e.target,id=t.id;
+   if(id==='fName'){D.name=t.value;if(!picked){const g=guessEmoji(t.value);if(g&&g!==D.emoji&&!usedEmo(D.id).has(g)) setEmo(a,g)}}
+   else if(id==='fT') D.target=Math.max(1,+t.value||1);
+   else if(id==='fU') D.unit=t.value.slice(0,16);
+   else if(id==='fS') D.step=Math.max(1,+t.value||1);
+   else if(id==='fR') D.reminder=t.value;
+   else if(id==='fW') D.why=t.value.slice(0,240)},
+  onClick:(e,a)=>{const b=e.target.closest('[data-f]');if(!b) return;const k=b.dataset.f,v=b.dataset.v;
+   if(k==='tpl'){const T=JSON.parse(JSON.stringify(TPL[+b.dataset.i]));Object.assign(D,normH(Object.assign({},D,{freq:{kind:'daily',days:[1,2,3,4,5],times:3},step:1,unit:'',reminder:'',why:''},T,{id:D.id,createdAt:D.createdAt,order:D.order}),0));picked=true;a.refresh()}
+   else if(k==='emo'){D.emoji=v;picked=true;a.refresh()}
+   else if(k==='pick') pickEmoji(D.emoji,isNew?null:D.id,x=>{D.emoji=x;picked=true;a.refresh()});
+   else if(k==='col'){D.color=v;a.refresh()}
+   else if(k==='type'){D.type=v;if(v==='timer'&&D.target<5) D.target=15;if(v==='count'&&D.target<2) D.target=8;a.refresh()}
+   else if(k==='freq'){D.freq.kind=v;a.refresh()}
+   else if(k==='day'){const n=+v,i=D.freq.days.indexOf(n);if(i>=0) D.freq.days.splice(i,1);else D.freq.days.push(n);a.refresh()}
+   else if(k==='tm'){D.freq.times=clamp(D.freq.times+(+v),1,7);a.refresh()}
+   else if(k==='tod'){D.tod=v;a.refresh()}
+   else if(k==='remx'){D.reminder='';a.refresh()}
+   else if(k==='cancel') a.close();
+   else if(k==='arch'){a.close();archive(orig)}
+   else if(k==='del') delHabit(orig,()=>a.close());
+   else if(k==='save'){
+    D.name=D.name.trim();
+    if(!D.name){toast('Shkruaj një emër për shprehinë.');const i=a.shc.querySelector('#fName');if(i) i.focus();return}
+    if(D.freq.kind==='days'&&!D.freq.days.length){toast('Zgjidh të paktën një ditë.');return}
+    const H=normH(D,D.order);
+    if(isNew) S.habits.push(H);else Object.assign(orig,H);
+    a.close();commit();toast(isNew?'Shprehia u shtua':'Ndryshimet u ruajtën');
+   }
+  }});
+}
+
+/* ---------- cilësimet, backup, PIN ---------- */
+const hashPin=p=>{let h=5381;const s='ritmi:'+p;for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
+const keypad=at=>'<div class="kp">'+['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k===''?'<span></span>':'<button data-'+at+'="'+k+'" aria-label="'+(k==='del'?'Fshi shifrën':k)+'">'+(k==='del'?ic('back'):k)+'</button>').join('')+'</div>';
+const dots=n=>'<div class="pdots">'+[0,1,2,3].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</div>';
+function setPin(){
+ let a1='',step=1,cur='';
+ openSheet({dlg:true,html:()=>'<h2 class="dlgt" style="text-align:center">'+(step===1?'Zgjidh një PIN me 4 shifra':'Shkruaje sërish PIN-in')+'</h2>'+dots(cur.length)+keypad('k')+'<button class="btn w" data-k="cancel">Anulo</button>',
+  onClick:(e,api)=>{const b=e.target.closest('[data-k]');if(!b) return;const k=b.dataset.k;
+   if(k==='cancel'){api.close();return}
+   if(k==='del'){cur=cur.slice(0,-1);api.refresh();return}
+   cur+=k;vib(8);
+   if(cur.length<4){api.refresh();return}
+   if(step===1){a1=cur;cur='';step=2;api.refresh()}
+   else if(cur===a1){S.settings.pin=hashPin(cur);api.close();commit();toast('PIN-i u vendos. Do të kërkohet sa herë hap aplikacionin.')}
+   else{cur='';a1='';step=1;api.refresh();toast('PIN-et nuk përputhen. Provo sërish.')}
+  }});
+}
+function lock(){
+ let cur='';const el=document.createElement('div');el.className='lock';
+ const draw=()=>{el.innerHTML='<div class="lk-ic">'+ic('lock')+'</div><h2>Shkruaj PIN-in</h2>'+dots(cur.length)+keypad('l')+'<button class="lk-f" data-l="forgot">Harrova PIN-in</button>'};
+ draw();document.body.appendChild(el);
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b) return;const k=b.dataset.l;
+  if(k==='forgot'){ask('Harrove PIN-in?','PIN-i nuk mund të rikthehet. Mund të fshish të gjitha të dhënat e Ritmit dhe të fillosh nga e para.','Fshi gjithçka',true,160).then(ok=>{if(ok){S=fresh();save();el.remove();render()}});return}
+  if(k==='del'){cur=cur.slice(0,-1);draw();return}
+  cur+=k;vib(8);
+  if(cur.length<4){draw();return}
+  if(hashPin(cur)===S.settings.pin) el.remove();
+  else{cur='';draw();el.querySelector('.pdots').classList.add('shake');vib([40,40,40])}
+ });
+}
+let DLC=null;const inClaude=!!(window.claude&&typeof window.claude.use==='function');
+if(inClaude){try{window.claude.use('downloads').then(x=>{DLC=x}).catch(()=>{})}catch(e){}}
+function showText(title,txt,note){
+ openSheet({html:'<div class="shh"><h2>'+esc(title)+'</h2></div><p class="mut" style="margin-bottom:12px;font-size:14.5px">'+esc(note||'Shkarkimi nuk punon në këtë pamje. Mbaj gishtin mbi tekst, zgjidh gjithçka dhe kopjoje.')+'</p><textarea class="inp mono" readonly>'+esc(txt)+'</textarea>',
+  mount:a=>{const ta=a.shc.querySelector('textarea');if(ta){ta.focus();ta.select()}}});
+}
+async function saveFile(name,txt,mime){
+ if(DLC){try{await DLC.save({filename:name,data:txt});toast('Skedari u ruajt');return}catch(e){if(e&&(e.code==='declined'||e.code==='rate_limited')) return}}
+ if(!inClaude){try{const u=URL.createObjectURL(new Blob([txt],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Skedari u shkarkua');return}catch(e){}}
+ showText(name,txt);
+}
+function icsFile(h){
+ if(!h.reminder){toast('Vendos fillimisht orën e kujtesës te "Ndrysho".');return}
+ const n=new Date(),stamp=n.getUTCFullYear()+pad(n.getUTCMonth()+1)+pad(n.getUTCDate())+'T'+pad(n.getUTCHours())+pad(n.getUTCMinutes())+'00Z';
+ const rr=h.freq.kind==='days'?'FREQ=WEEKLY;BYDAY='+h.freq.days.slice().sort().map(d=>BYDAY[d]).join(','):'FREQ=DAILY';
+ const nm=(h.emoji+' '+h.name).replace(/[\\;,]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ');
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ritmi//Habit Tracker//SQ','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:ritmi-'+h.id+'@ritmi.local','DTSTAMP:'+stamp,'DTSTART:'+today().replace(/-/g,'')+'T'+h.reminder.replace(':','')+'00','DURATION:PT15M','RRULE:'+rr,'SUMMARY:'+nm,'DESCRIPTION:Kujtesë nga Ritmi','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+nm,'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'];
+ const fn=h.name.replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,40)||'kujtese';
+ saveFile('Ritmi '+fn+'.ics',lines.join('\r\n'),'text/calendar');
+}
+const backupText=()=>{const o=JSON.parse(JSON.stringify(S));o.timer=null;o.app='Ritmi';o.exportedAt=new Date().toISOString();return JSON.stringify(o)};
+function importText(txt){
+ let o;try{o=JSON.parse(txt)}catch(e){toast('Ky tekst nuk është backup i vlefshëm.');return}
+ if(!o||!Array.isArray(o.habits)||typeof o.logs!=='object'){toast('Ky skedar nuk duket si backup i Ritmit.');return}
+ ask('Të zëvendësoj të dhënat?','Backup-i ka '+o.habits.length+' shprehi. Të dhënat aktuale në këtë pajisje do të zëvendësohen.','Importo').then(ok=>{
+  if(!ok) return;S=clean(o);S.demo=false;M={};checkAch(true);
+  while(LAYERS.length) LAYERS[LAYERS.length-1].close();
+  WK=null;SEL=today();commit();toast('Backup-i u importua');
+ });
+}
+function settings(){
+ const sw=(k,on,l,s,icn)=>'<button class="sr" data-s="'+k+'">'+ic(icn)+'<span class="t">'+l+(s?'<small>'+s+'</small>':'')+'</span><span class="sw'+(on?' on':'')+'"></span></button>';
+ openSheet({html:()=>{const s=S.settings;
+  return '<div class="shh"><h2>Cilësimet</h2><button class="ib2" data-s="close" aria-label="Mbyll">'+ic('x')+'</button></div>'
+   +(store?'':'<p class="warn">Kjo pamje nuk lejon ruajtjen e të dhënave. Hape Ritmin direkt në shfletues që shënimet të mbeten.</p>')
+   +'<div class="set"><label class="sr" for="sName"><span class="t">Emri yt<small>Për përshëndetjen</small></span><input id="sName" class="inp" maxlength="30" autocomplete="off" value="'+esc(s.name)+'"></label></div>'
+   +'<div class="fld"><span class="lbl">Pamja</span><div class="seg">'+[['auto','Automatike'],['light','E çelët'],['dark','E errët']].map(([k,l])=>'<button class="'+(s.theme===k?'on':'')+'" data-s="theme" data-v="'+k+'">'+l+'</button>').join('')+'</div></div>'
+   +'<div class="fld"><span class="lbl">Ngjyra kryesore</span><div class="cols">'+COLORS.slice(0,7).map(([c,n])=>'<button class="'+(s.accent===c?'on':'')+'" style="--c:'+c+'" data-s="acc" data-v="'+c+'" aria-label="'+n+'"></button>').join('')+'</div></div>'
+   +'<div class="fld"><span class="lbl">Java fillon</span><div class="seg"><button class="'+(s.weekStart===1?'on':'')+'" data-s="ws" data-v="1">E hënë</button><button class="'+(s.weekStart===0?'on':'')+'" data-s="ws" data-v="0">E diel</button></div></div>'
+   +'<div class="set">'+sw('vib',s.vibrate,'Dridhje','Kur shënon një shprehi (Android)','vib')+sw('snd',s.sound,'Tingull','Një zë i shkurtër kur kryen diçka','snd')+sw('cf',s.confetti,'Konfeti','Për çdo ditë perfekte','star')+'</div>'
+   +'<div class="set">'+sw('ntf',s.notify,'Njoftimet e kujtesave','Punojnë kur aplikacioni është i hapur','bell')+sw('pin',!!s.pin,'Bllokimi me PIN','Kërkohet sa herë hap Ritmin','lock')+'</div>'
+   +'<span class="lbl">Backup</span><div class="set" style="margin-top:8px">'
+   +'<button class="sr" data-s="exp">'+ic('down')+'<span class="t">Shkarko backup<small>Skedar .json me gjithçka</small></span></button>'
+   +'<button class="sr" data-s="cpy">'+ic('copy')+'<span class="t">Kopjo backup<small>Ngjite te Notes ose në email</small></span></button>'
+   +'<button class="sr" data-s="imp">'+ic('up')+'<span class="t">Importo nga skedari<small>Zëvendëson të dhënat aktuale</small></span></button><input type="file" id="impF" accept=".json,application/json" hidden>'
+   +'<button class="sr" data-s="pst">'+ic('paste')+'<span class="t">Ngjit backup-in si tekst</span></button></div>'
+   +'<div class="set"><button class="sr red" data-s="reset">'+ic('trash')+'<span class="t">Fshi të gjitha të dhënat</span></button></div>'
+   +'<p class="ver">Ritmi 1.0. Gjithçka ruhet vetëm në këtë pajisje, në këtë shfletues. Bëj backup herë pas here.</p>'},
+  onInput:e=>{if(e.target.id==='sName'){S.settings.name=e.target.value.slice(0,30);save();render()}},
+  onChange:e=>{if(e.target.id==='impF'&&e.target.files&&e.target.files[0]){const r=new FileReader();r.onload=()=>importText(String(r.result));r.readAsText(e.target.files[0]);e.target.value=''}},
+  onClick:(e,a)=>{const b=e.target.closest('[data-s]');if(!b) return;const k=b.dataset.s,s=S.settings,map={vib:'vibrate',snd:'sound',cf:'confetti'};
+   if(k==='close') a.close();
+   else if(k==='theme'){s.theme=b.dataset.v;commit()}
+   else if(k==='acc'){s.accent=b.dataset.v;commit()}
+   else if(k==='ws'){s.weekStart=+b.dataset.v;WK=null;commit()}
+   else if(map[k]){s[map[k]]=!s[map[k]];commit();if(k==='snd'&&s.sound) ding()}
+   else if(k==='ntf'){
+    if(s.notify){s.notify=false;commit();return}
+    if(!('Notification' in window)){toast('Ky shfletues nuk i lejon njoftimet. Përdor "Kujtesë në kalendar".');return}
+    try{Promise.resolve(Notification.requestPermission()).then(p=>{s.notify=p==='granted';commit();toast(p==='granted'?'Njoftimet u aktivizuan':'Leja për njoftime nuk u dha')}).catch(()=>toast('Njoftimet nuk lejohen në këtë pamje.'))}catch(x){toast('Njoftimet nuk lejohen në këtë pamje.')}
+   }
+   else if(k==='pin'){if(s.pin) ask('Ta heq PIN-in?','Ritmi do të hapet pa kod.','Hiq PIN-in').then(ok=>{if(ok){s.pin=null;commit();toast('PIN-i u hoq')}});else setPin()}
+   else if(k==='exp') saveFile('Ritmi backup '+today()+'.json',backupText(),'application/json');
+   else if(k==='cpy'){const t=backupText();try{navigator.clipboard.writeText(t).then(()=>toast('Backup-i u kopjua. Ruaje diku të sigurt.'),()=>showText('Kopjo backup-in',t,'Mbaj gishtin mbi tekst, zgjidh gjithçka dhe kopjoje.'))}catch(x){showText('Kopjo backup-in',t,'Mbaj gishtin mbi tekst, zgjidh gjithçka dhe kopjoje.')}}
+   else if(k==='imp'){const f=a.shc.querySelector('#impF');if(f) f.click()}
+   else if(k==='pst'){let txt='';openSheet({html:'<div class="shh"><h2>Ngjit backup-in</h2></div><div class="fld"><textarea id="pT" class="inp mono" placeholder="Ngjit këtu tekstin e kopjuar më parë"></textarea></div><div class="row2"><button class="btn" data-p="no">Anulo</button><button class="btn pri" data-p="ok">Importo</button></div>',
+     onInput:ev=>{if(ev.target.id==='pT') txt=ev.target.value},
+     onClick:(ev,p)=>{const x=ev.target.closest('[data-p]');if(!x) return;if(x.dataset.p==='no') p.close();else importText(txt)}})}
+   else if(k==='reset') ask('Të fshij gjithçka?','Shprehitë, historiku, humori dhe arritjet do të fshihen nga kjo pajisje. Ky veprim nuk kthehet pas.','Fshi gjithçka',true).then(ok=>{
+    if(!ok) return;const keep=Object.assign({},S.settings);S=fresh();S.settings=keep;a.close();WK=null;SEL=today();commit();toast('Të dhënat u fshinë')});
+  }});
+}
+
+/* ---------- ngjarjet ---------- */
+const LP={t:null,fired:false,x:0,y:0};
+document.addEventListener('pointerdown',e=>{
+ LP.fired=false;const c=e.target.closest('.hb');if(!c||e.target.closest('.layer')) return;
+ LP.x=e.clientX;LP.y=e.clientY;clearTimeout(LP.t);
+ LP.t=setTimeout(()=>{LP.fired=true;vib(18);quick(c.dataset.id)},480);
+});
+document.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-LP.x)>10||Math.abs(e.clientY-LP.y)>10) clearTimeout(LP.t)});
+document.addEventListener('pointerup',()=>clearTimeout(LP.t));
+document.addEventListener('pointercancel',()=>clearTimeout(LP.t));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.hb')) e.preventDefault()});
+document.addEventListener('click',e=>{if(LP.fired){LP.fired=false;e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('click',e=>{
+ if(e.target.closest('.layer')||e.target.closest('.lock')) return;
+ const tb=e.target.closest('[data-tab]');
+ if(tb){TAB=tb.dataset.tab;REORDER=false;window.scrollTo(0,0);render();return}
+ const el=e.target.closest('[data-act]');if(!el||el.disabled) return;
+ const a=el.dataset.act,id=el.dataset.id,h=id!=null?S.habits.find(x=>x.id===id):null,t=today();
+ if(a==='settings') settings();
+ else if(a==='add') editHabit(null);
+ else if(a==='tpl') editHabit(null,TPL[+el.dataset.i]);
+ else if(a==='tap'&&h) tap(h);
+ else if(a==='detail'&&h) detail(h.id);
+ else if(a==='edit'&&h) editHabit(h);
+ else if(a==='sel'){SEL=el.dataset.d;WK=wstart(SEL);render()}
+ else if(a==='wk'){WK=add(WK,+el.dataset.n);if(WK>wstart(t)) WK=wstart(t);SEL=WK===wstart(t)?t:add(WK,6);render()}
+ else if(a==='mood'){const v=+el.dataset.v;if(S.moods[SEL]===v) delete S.moods[SEL];else S.moods[SEL]=v;vib(8);commit()}
+ else if(a==='range'){STR=+el.dataset.n;render()}
+ else if(a==='reorder'){REORDER=!REORDER;render()}
+ else if(a==='mv'&&h) move(h,+el.dataset.n);
+ else if(a==='unarch'&&h){h.archived=false;h.order=maxOrder()+1;commit();toast('Shprehia u rikthye')}
+ else if(a==='del'&&h) delHabit(h);
+ else if(a==='demo-clear'){S.habits=[];S.logs={};S.moods={};S.unlocked={};S.demo=false;S.timer=null;commit();toast('Gati! Shto shprehinë e parë me butonin +.')}
+ else if(a==='demo-keep'){S.habits.forEach(x=>x.createdAt=t);S.logs={};S.moods={};S.unlocked={};S.demo=false;S.timer=null;commit();toast('Historiku u fshi, shprehitë mbetën.')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LAYERS.length) LAYERS[LAYERS.length-1].close()});
+
+/* ---------- kujtesat dhe ndryshimi i ditës ---------- */
+const notified={};let lastDay=today();
+function checkRem(){
+ const t=today(),n=new Date(),now=n.getHours()*60+n.getMinutes();
+ active().forEach(h=>{
+  if(!h.reminder||!dueRing(h,t)||done(h,t)||skipped(h,t)) return;
+  const k=h.id+t;if(notified[k]) return;
+  const [hh,mm]=h.reminder.split(':').map(Number),r=hh*60+mm;
+  if(now>=r&&now-r<=120){notified[k]=1;toast('Koha për: '+h.emoji+' '+h.name);vib([30,60,30]);
+   if(S.settings.notify&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Ritmi',{body:h.emoji+' '+h.name,tag:k})}catch(e){}}}
+ });
+}
+function tick(){const t=today();if(t!==lastDay){if(SEL===lastDay) SEL=t;lastDay=t;WK=null;render()}checkRem()}
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) tick()});
+
+/* ---------- nisja ---------- */
+let raw=null;try{raw=store?store.getItem(KEY):null}catch(e){}
+if(raw){try{S=clean(JSON.parse(raw))}catch(e){S=fresh()}}else{S=fresh();seedDemo()}
+M={};checkAch(true);save();
+render();
+if(S.settings.pin) lock();
+if(!store) setTimeout(()=>toast('Kjo pamje nuk i ruan të dhënat. Hape Ritmin në shfletues që shënimet të mbeten.'),900);
+setTimeout(checkRem,4000);
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#1c1b19';x.fillRect(0,0,180,180);x.lineWidth=20;
+ ['#ef4e2b','#f5b700','#3daa5c','#2f8fe6'].forEach((col,i)=>{x.strokeStyle=col;x.beginPath();x.arc(90,90,50,-Math.PI/2+i*Math.PI/2+.09,-Math.PI/2+(i+1)*Math.PI/2-.09);x.stroke()});
+ const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)}catch(e){}
+})();
+</script>
+</body>
+</html>
