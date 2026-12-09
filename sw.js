@@ -1,6 +1,6 @@
-// Ritmi: e mban aplikacionin të disponueshëm edhe pa internet.
-// Kur ngarkon një version të ri të index.html, rrit numrin te CACHE (p.sh. ritmi-v3).
-const CACHE = 'ritmi-v2';
+// Habit Tracker: e mban aplikacionin të disponueshëm edhe pa internet.
+// Kur ngarkon një version të ri të index.html, rrit numrin te CACHE (p.sh. habit-tracker-v4).
+const CACHE = 'habit-tracker-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
